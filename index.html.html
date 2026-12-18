@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="재활" />
+  <title>재활 · 판 부수기 · 챌린지 타이머</title>
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%2309090B'/%3E%3Cpath d='M46 142L88 46h24L70 142H46z' fill='%23EF4444'/%3E%3Cpath d='M96 142l42-96h16l-42 96H96z' fill='%23F4F4F5'/%3E%3Ccircle cx='144' cy='134' r='10' fill='%2310B981'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#09090B',
+            card: '#111114',
+            elev: '#18181B',
+            line: '#27272A',
+            ink: '#F4F4F5',
+            muted: '#A1A1AA',
+            ok: '#10B981',
+            warn: '#F59E0B',
+            bad: '#EF4444',
+            cyan: '#38BDF8',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+    html, body {
+      background-color: #09090B;
+      color: #F4F4F5;
+      font-family: 'Inter', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea, select { user-select: text; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .thin-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+    .thin-scrollbar::-webkit-scrollbar-track { background: #18181B; border-radius: 9999px; }
+    .thin-scrollbar::-webkit-scrollbar-thumb { background: #3F3F46; border-radius: 9999px; }
+    .thin-scrollbar { scrollbar-width: thin; scrollbar-color: #3F3F46 #18181B; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .btn-tap { transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+    .btn-tap:active { transform: scale(0.95); }
+
+    @keyframes sweepBar {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(0%); }
+    }
+    .splash-sweep { animation: sweepBar 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    .poster-theme-red { background: radial-gradient(circle at 80% 15%, rgba(239,68,68,0.22), transparent 52%), #09090B; color: #F4F4F5; border-color: rgba(239,68,68,0.4); }
+    .poster-theme-yellow { background: radial-gradient(circle at 20% 80%, rgba(245,158,11,0.20), transparent 50%), #0A0A0C; color: #FEF3C7; border-color: rgba(245,158,11,0.45); }
+    .poster-theme-white { background: #F4F4F5; color: #09090B; border-color: #27272A; }
+    .poster-theme-emerald { background: radial-gradient(circle at 50% 10%, rgba(16,185,129,0.22), transparent 55%), #06110D; color: #ECFDF5; border-color: rgba(16,185,129,0.42); }
+
+    .ex-card-ok { border-color: #10B981 !important; background-color: rgba(16, 185, 129, 0.065) !important; }
+    .ex-card-warn { border-color: #F59E0B !important; background-color: rgba(245, 158, 11, 0.065) !important; }
+    .ex-card-bad { border-color: #EF4444 !important; background-color: rgba(239, 68, 68, 0.065) !important; }
+
+    @keyframes stampSlam {
+      0% { transform: scale(1.7) rotate(-14deg); opacity: 0; }
+      65% { transform: scale(0.92) rotate(-6deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-6deg); opacity: 1; }
+    }
+    .stamp-slam { animation: stampSlam 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes sweatDrop {
+      0%, 100% { transform: translateY(0); opacity: 0.9; }
+      50% { transform: translateY(3px); opacity: 1; }
+    }
+    .sweat-drop { display: inline-block; animation: sweatDrop 1.1s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-bg text-ink antialiased overflow-x-hidden">
+
+  <!-- SPLASH -->
+  <div id="splash-screen" onclick="hideSplash()" class="fixed inset-0 z-[200] bg-[#050507] flex flex-col items-center justify-center px-6 transition-opacity duration-300">
+    <div class="w-full max-w-[360px] flex flex-col items-center text-center space-y-6">
+      <div class="w-20 h-20 rounded-3xl bg-card border border-line shadow-2xl flex items-center justify-center">
+        <svg viewBox="0 0 192 192" class="w-14 h-14">
+          <path d="M46 142L88 46h24L70 142H46z" fill="#EF4444" />
+          <path d="M96 142l42-96h16l-42 96H96z" fill="#F4F4F5" />
+          <circle cx="144" cy="134" r="10" fill="#10B981" />
+        </svg>
+      </div>
+      <div class="space-y-1.5">
+        <h1 id="splash-title-text" class="text-4xl font-black tracking-tight text-white">재활.</h1>
+        <p class="text-[11px] font-bold tracking-[0.22em] text-zinc-500 uppercase">Daily Rehab &amp; Habit</p>
+      </div>
+      <div class="w-44 h-1 rounded-full bg-zinc-900 overflow-hidden">
+        <div class="w-full h-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 splash-sweep"></div>
+      </div>
+      <p id="splash-quote-text" class="text-[12.5px] leading-relaxed text-zinc-400 font-medium max-w-[300px] min-h-[2.6em]">오늘 하루 미루면, 내일은 더 무거운 몸으로 시작한다.</p>
+      <span class="text-[10px] text-zinc-600 font-semibold tracking-wider">화면을 탭하면 바로 시작</span>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="mx-auto w-full max-w-[480px] min-h-[100dvh] flex flex-col relative pb-[128px]">
+    <header class="sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line/80 px-3 pt-2 pb-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" onclick="openSplashPreview()" title="스플래시 미리보기" class="w-8 h-8 rounded-xl bg-card border border-line flex items-center justify-center shrink-0 btn-tap">
+            <svg viewBox="0 0 192 192" class="w-5 h-5">
+              <path d="M46 142L88 46h24L70 142H46z" fill="#EF4444" />
+              <path d="M96 142l42-96h16l-42 96H96z" fill="#F4F4F5" />
+              <circle cx="144" cy="134" r="10" fill="#10B981" />
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 id="header-brand-title" class="text-[13.5px] font-black tracking-tight text-white truncate">재활</h1>
+              <span id="streak-badge" class="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-[10px] font-black text-amber-400 tabular-nums shrink-0">🔥 0일</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px] text-muted font-semibold tabular-nums">
+              <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-ok inline-block"></span>
+              <span id="sync-status-text">로컬 저장</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="shiftDate(-1)" class="w-7 h-7 rounded-lg bg-card border border-line text-zinc-300 text-xs font-black btn-tap" aria-label="이전 날짜">‹</button>
+          <button type="button" onclick="jumpToToday()" id="header-date-btn" class="px-2 h-7 rounded-lg bg-card border border-line text-[11px] font-extrabold text-zinc-100 tabular-nums btn-tap">2026-12-19</button>
+          <button type="button" onclick="shiftDate(1)" class="w-7 h-7 rounded-lg bg-card border border-line text-zinc-300 text-xs font-black btn-tap" aria-label="다음 날짜">›</button>
+          <button type="button" id="header-install-btn" onclick="triggerPwaInstall()" class="hidden h-7 px-2 rounded-lg bg-ok text-slate-950 text-[10px] font-black shrink-0 btn-tap">설치</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TAB 1: 오늘 -->
+    <main id="tab-today" class="flex-1 px-3 pt-2.5 space-y-2.5">
+      <section class="bg-card border border-line rounded-2xl p-3 flex items-center gap-3">
+        <div class="relative w-14 h-14 shrink-0">
+          <svg class="w-14 h-14 -rotate-90" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#27272A" stroke-width="6"></circle>
+            <circle id="progress-ring-arc" cx="32" cy="32" r="26" fill="none" stroke="#10B981" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" style="transition: stroke-dashoffset 0.35s ease, stroke 0.25s ease;"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+            <span id="ring-score-text" class="text-[13px] font-black text-white tabular-nums">0/11</span>
+            <span id="ring-pct-text" class="text-[9px] font-bold text-muted tabular-nums mt-0.5">0%</span>
+          </div>
+        </div>
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-[11px] font-extrabold tabular-nums">
+              <span class="px-1.5 py-0.5 rounded-md bg-ok/15 text-ok border border-ok/30">O <b id="sum-ok">0</b></span>
+              <span class="px-1.5 py-0.5 rounded-md bg-warn/15 text-warn border border-warn/30">△ <b id="sum-warn">0</b></span>
+              <span class="px-1.5 py-0.5 rounded-md bg-bad/15 text-bad border border-bad/30">X <b id="sum-bad">0</b></span>
+            </div>
+            <div class="flex items-center gap-1" title="오늘 통증 상태">
+              <span class="text-[9.5px] text-muted font-bold mr-0.5">통증</span>
+              <button type="button" onclick="setPain('green')" data-pain="green" class="pain-dot w-5 h-5 rounded-full border border-line bg-ok/20 flex items-center justify-center btn-tap"><span class="w-2.5 h-2.5 rounded-full bg-ok"></span></button>
+              <button type="button" onclick="setPain('yellow')" data-pain="yellow" class="pain-dot w-5 h-5 rounded-full border border-line bg-warn/20 flex items-center justify-center btn-tap"><span class="w-2.5 h-2.5 rounded-full bg-warn"></span></button>
+              <button type="button" onclick="setPain('red')" data-pain="red" class="pain-dot w-5 h-5 rounded-full border border-line bg-bad/20 flex items-center justify-center btn-tap"><span class="w-2.5 h-2.5 rounded-full bg-bad"></span></button>
+            </div>
+          </div>
+          <p id="daily-banner-text" class="text-[11px] text-zinc-400 font-semibold truncate">11개 목표 중 완료 0개 · 먼저 마사지로 몸을 풀어주세요.</p>
+        </div>
+      </section>
+
+      <div id="all-done-banner" class="hidden rounded-2xl border border-ok/50 bg-ok/15 px-3 py-2 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span id="all-done-banner-text" class="text-[12px] font-black text-ok block">🔥 오늘 목표 올클리어!</span>
+          <span class="text-[10px] font-bold text-emerald-200">오늘 완주 도장 획득 · 영구 저장됨</span>
+        </div>
+        <span class="stamp-slam shrink-0 px-2 py-0.5 rounded-lg border-2 border-ok text-ok text-[10px] font-black tracking-wider">완주 CLEAR</span>
+      </div>
+
+      <div id="filter-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+      <div id="exercise-list" class="space-y-2"></div>
+
+      <button type="button" onclick="openAddExModal()" class="w-full h-10 rounded-2xl border border-dashed border-line bg-card/60 hover:border-ok/50 text-[12px] font-extrabold text-zinc-300 flex items-center justify-center gap-1.5 btn-tap">
+        <span class="text-ok text-sm font-black">+</span>
+        <span>새 운동 · 습관 종목 추가</span>
+      </button>
+
+      <section id="reward-card" onclick="openRewardModal()" class="hidden bg-card border border-line hover:border-amber-500/40 rounded-2xl px-3 py-2.5 space-y-1.5 cursor-pointer btn-tap">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-[13px] leading-none">🐷</span>
+            <span class="text-[11px] font-black text-zinc-100 truncate">방어 적금통</span>
+            <span id="reward-saved-text" class="text-[12px] font-black text-amber-400 tabular-nums shrink-0">0원</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="reward-stamp-badge" class="px-1.5 py-0.5 rounded-md bg-ok/15 border border-ok/35 text-[9.5px] font-black text-ok tabular-nums">🏅 도장 0개</span>
+            <span class="text-[10px] font-bold text-zinc-500">설정 ›</span>
+          </div>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+          <div id="reward-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width:0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[9.5px] font-bold text-muted tabular-nums">
+          <span id="reward-goal-label" class="truncate">목표: 나를 위한 선물 (1,000,000원)</span>
+          <span id="reward-pct-label" class="shrink-0">0%</span>
+        </div>
+      </section>
+
+      <section class="bg-card border border-line rounded-2xl p-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="daily-memo-input" class="text-[11px] font-extrabold text-muted">오늘의 메모</label>
+          <span class="text-[10px] text-zinc-500 font-semibold">자동 저장</span>
+        </div>
+        <textarea id="daily-memo-input" rows="2" placeholder="컨디션, 통증 부위, 내일 주의할 점..." oninput="saveMemo(this.value)" class="w-full rounded-xl bg-bg border border-line px-3 py-2 text-[12px] text-ink placeholder:text-zinc-600 focus:outline-none focus:border-cyan resize-none"></textarea>
+      </section>
+
+      <section class="bg-card border border-line rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-4 rounded-full bg-bad"></span>
+            <h2 class="text-[12px] font-black text-white">오늘의 각성</h2>
+            <span id="quote-cat-badge" class="px-1.5 py-0.5 rounded bg-elev border border-line text-[9.5px] font-bold text-zinc-400">독한 맛</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="togglePinCurrentQuote()" id="today-quote-pin-btn" class="px-2 py-0.5 rounded-md bg-elev border border-line text-[10.5px] font-bold text-zinc-300 btn-tap">☆ 고정</button>
+            <button type="button" onclick="switchTab('settings')" class="px-2 py-0.5 rounded-md bg-elev border border-line text-[10.5px] font-bold text-zinc-300 btn-tap">+ 문구</button>
+          </div>
+        </div>
+        <p id="today-quote-text" class="text-[13.5px] font-extrabold text-zinc-100 leading-snug"></p>
+        <div class="flex items-center justify-between text-[10.5px] text-muted font-semibold">
+          <span id="today-quote-author"></span>
+          <button type="button" onclick="nextRandomQuote()" class="text-cyan font-extrabold btn-tap">다른 문구 ›</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: 타이머 -->
+    <main id="tab-timer" class="hidden flex-1 px-3 pt-3 space-y-3">
+      <section class="bg-card border border-line rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold text-muted">연결 종목</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="toggleTimerSound()" id="timer-sound-btn" class="px-2 py-0.5 rounded-lg bg-elev border border-line text-[10px] font-bold text-ok btn-tap">소리: ON</button>
+            <button type="button" onclick="toggleWakeLock()" id="wakelock-btn" class="px-2 py-0.5 rounded-lg bg-elev border border-line text-[10px] font-bold text-zinc-300 btn-tap">화면 유지: OFF</button>
+          </div>
+        </div>
+        <select id="timer-ex-select" onchange="setTimerExercise(this.value)" class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-cyan"></select>
+      </section>
+
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" onclick="setTimerMode('stopwatch')" data-tmode="stopwatch" class="tmode-btn h-9 rounded-xl border text-[11px] font-extrabold btn-tap">누적</button>
+        <button type="button" onclick="setTimerMode('countdown')" data-tmode="countdown" class="tmode-btn h-9 rounded-xl border text-[11px] font-extrabold btn-tap">카운트다운</button>
+        <button type="button" onclick="setTimerMode('interval')" data-tmode="interval" class="tmode-btn h-9 rounded-xl border text-[11px] font-extrabold btn-tap">인터벌</button>
+        <button type="button" onclick="setTimerMode('tempo')" data-tmode="tempo" class="tmode-btn h-9 rounded-xl border text-[11px] font-extrabold btn-tap">템포</button>
+      </div>
+
+      <section class="bg-card border border-line rounded-2xl p-5 flex flex-col items-center space-y-4">
+        <div id="timer-phase-badge" class="px-2.5 py-1 rounded-full bg-elev border border-line text-[11px] font-extrabold text-zinc-300">대기 중</div>
+        <div id="timer-display" class="text-[52px] font-black tracking-tight tabular-nums leading-none text-white">00:00</div>
+        <p id="timer-sub-info" class="text-[11px] text-muted font-semibold tabular-nums">Date.now() 기준 · 백그라운드 오차 없음</p>
+        <div id="timer-mode-config" class="w-full"></div>
+        <div class="w-full grid grid-cols-3 gap-2 pt-1">
+          <button type="button" onclick="resetTimer()" class="h-11 rounded-xl bg-elev border border-line text-[12px] font-extrabold text-zinc-300 btn-tap">↺ 초기화</button>
+          <button type="button" onclick="toggleTimer()" id="timer-toggle-btn" class="h-11 rounded-xl bg-ok text-slate-950 text-[13px] font-black btn-tap">시작</button>
+          <button type="button" id="timer-apply-btn" onclick="applyTimerToExercise()" class="h-11 rounded-xl bg-cyan/20 border border-cyan/40 text-cyan text-[12px] font-black btn-tap">기록 반영</button>
+        </div>
+      </section>
+
+      <section class="bg-card border border-line rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-muted">빠른 휴식 타이머</span>
+          <span id="rest-status-text" class="text-[10.5px] font-bold text-cyan tabular-nums"></span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="startRest(30)" class="h-9 rounded-xl bg-elev border border-line text-[11px] font-extrabold text-zinc-200 btn-tap">30초</button>
+          <button type="button" onclick="startRest(60)" class="h-9 rounded-xl bg-elev border border-line text-[11px] font-extrabold text-zinc-200 btn-tap">1분</button>
+          <button type="button" onclick="startRest(90)" class="h-9 rounded-xl bg-elev border border-line text-[11px] font-extrabold text-zinc-200 btn-tap">90초</button>
+          <button type="button" onclick="startRest(180)" class="h-9 rounded-xl bg-elev border border-line text-[11px] font-extrabold text-zinc-200 btn-tap">3분</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: 기록 -->
+    <main id="tab-records" class="hidden flex-1 px-3 pt-3 space-y-3">
+      <div class="grid grid-cols-3 gap-1.5 bg-card border border-line rounded-2xl p-1">
+        <button type="button" onclick="setRecordView('dates')" data-rview="dates" class="rview-btn h-8 rounded-xl text-[11px] font-extrabold btn-tap">날짜별 모음</button>
+        <button type="button" onclick="setRecordView('exercises')" data-rview="exercises" class="rview-btn h-8 rounded-xl text-[11px] font-extrabold btn-tap">종목별 기록</button>
+        <button type="button" onclick="setRecordView('matrix')" data-rview="matrix" class="rview-btn h-8 rounded-xl text-[11px] font-extrabold btn-tap">달력·3개월 표</button>
+      </div>
+
+      <section id="rec-view-dates" class="space-y-2.5">
+        <div class="flex items-center gap-1.5">
+          <input id="rec-search" type="text" oninput="renderRecords()" placeholder="날짜·종목·메모 검색..." class="flex-1 h-9 px-3 rounded-xl bg-card border border-line text-[12px] text-ink placeholder:text-zinc-600 focus:outline-none focus:border-cyan" />
+          <button type="button" onclick="copyAllLogs()" class="h-9 px-2.5 rounded-xl bg-elev border border-line text-[11px] font-extrabold text-zinc-200 shrink-0 btn-tap">전체 복사</button>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="setRecFilter('all')" data-rfilter="all" class="rfilter-pill px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border shrink-0 btn-tap">전체</button>
+          <button type="button" onclick="setRecFilter('hasOk')" data-rfilter="hasOk" class="rfilter-pill px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border shrink-0 btn-tap">O 있음</button>
+          <button type="button" onclick="setRecFilter('hasIssue')" data-rfilter="hasIssue" class="rfilter-pill px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border shrink-0 btn-tap">△/X 포함</button>
+          <button type="button" onclick="setRecFilter('hasMemo')" data-rfilter="hasMemo" class="rfilter-pill px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border shrink-0 btn-tap">메모·통증</button>
+        </div>
+        <div id="rec-dates-list" class="space-y-2"></div>
+      </section>
+
+      <section id="rec-view-exercises" class="hidden space-y-2">
+        <div id="rec-exercises-list" class="space-y-2"></div>
+      </section>
+
+      <section id="rec-view-matrix" class="hidden space-y-3">
+        <div class="bg-card border border-line rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="shiftCalMonth(-1)" class="w-8 h-8 rounded-lg bg-elev border border-line text-zinc-200 font-black btn-tap">‹</button>
+            <h3 id="cal-month-title" class="text-[13px] font-black text-white tabular-nums">2026년 12월</h3>
+            <button type="button" onclick="shiftCalMonth(1)" class="w-8 h-8 rounded-lg bg-elev border border-line text-zinc-200 font-black btn-tap">›</button>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-muted">
+            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+          </div>
+          <div id="cal-grid" class="grid grid-cols-7 gap-1"></div>
+          <div id="cal-preview" class="hidden rounded-xl bg-bg border border-line p-2.5 flex items-center justify-between gap-2"></div>
+        </div>
+
+        <div class="bg-card border border-line rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h3 id="matrix-month-title" class="text-[12px] font-black text-white">챌린지 표 (12월)</h3>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="scrollMatrixBy(-140)" class="px-1.5 h-6 rounded-md bg-elev border border-line text-[10px] font-black text-zinc-300 btn-tap">‹</button>
+              <button type="button" onclick="scrollMatrixToToday()" class="px-2 h-6 rounded-md bg-elev border border-line text-[10px] font-bold text-cyan btn-tap">오늘</button>
+              <button type="button" onclick="scrollMatrixBy(140)" class="px-1.5 h-6 rounded-md bg-elev border border-line text-[10px] font-black text-zinc-300 btn-tap">›</button>
+            </div>
+          </div>
+          <div id="matrix-scroll-wrap" class="overflow-x-auto thin-scrollbar pb-1.5 cursor-grab active:cursor-grabbing">
+            <table id="matrix-table" class="w-max min-w-full text-[10px] border-collapse"></table>
+          </div>
+          <div class="flex items-center justify-between text-[9.5px] text-muted font-semibold">
+            <span>좌우 드래그 또는 ‹ › 버튼으로 날짜 이동</span>
+            <span>셀 탭: 상태 순환</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 4: 앱·백업 -->
+    <main id="tab-settings" class="hidden flex-1 px-3 pt-3 space-y-3">
+      <section class="bg-card border border-line rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[13px] font-black text-white">홈 화면 앱 설치 (PWA)</h2>
+          <button type="button" id="pwa-install-btn" onclick="triggerPwaInstall()" class="hidden px-2.5 py-1 rounded-lg bg-ok text-slate-950 text-[11px] font-black btn-tap">앱 설치</button>
+        </div>
+        <ul class="text-[11.5px] text-zinc-400 space-y-1 leading-relaxed list-disc pl-4">
+          <li><b class="text-zinc-200">갤럭시/안드로이드:</b> HTTPS 주소로 연 뒤 <b class="text-zinc-200">⋮ → 홈 화면에 추가</b></li>
+          <li><b class="text-zinc-200">아이폰:</b> 사파리 하단 <b class="text-zinc-200">공유(□↑) → 홈 화면에 추가</b></li>
+          <li>모든 기록은 <b class="text-zinc-200">YYYY-MM-DD</b> 날짜별로 분리되어 저장됩니다.</li>
+        </ul>
+      </section>
+
+      <section class="bg-card border border-line rounded-2xl p-3.5 space-y-3">
+        <h2 class="text-[13px] font-black text-white">앱 화면 · 마감 설정</h2>
+        <div class="space-y-1">
+          <label for="splash-title-input" class="text-[11px] font-bold text-muted">시작 화면(스플래시) 문구</label>
+          <div class="flex gap-2">
+            <input id="splash-title-input" type="text" placeholder="재활." class="flex-1 h-9 px-3 rounded-xl bg-bg border border-line text-[12px] font-bold text-ink focus:outline-none focus:border-cyan" />
+            <button type="button" onclick="saveSplashTitle()" class="px-3 h-9 rounded-xl bg-elev border border-line text-[11.5px] font-extrabold text-zinc-100 btn-tap">적용</button>
+            <button type="button" onclick="openSplashPreview()" class="px-2.5 h-9 rounded-xl bg-bad/20 border border-bad/40 text-[11px] font-black text-red-300 btn-tap">미리보기</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-3 pt-1">
+          <div>
+            <p class="text-[12px] font-bold text-zinc-200">하루 마감 기준 시간</p>
+            <p class="text-[10.5px] text-muted">새벽 운동 시 전날 기록으로 묶습니다.</p>
+          </div>
+          <select id="cutoff-hour-select" onchange="saveCutoffHour(this.value)" class="h-9 px-2.5 rounded-xl bg-bg border border-line text-[12px] font-bold text-ink">
+            <option value="0">00:00 (자정)</option>
+            <option value="2">02:00</option>
+            <option value="3">03:00</option>
+            <option value="4">04:00</option>
+            <option value="5">05:00</option>
+          </select>
+        </div>
+
+        <div class="pt-2 border-t border-line/70 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[12px] font-bold text-zinc-200">재활 · 식단 알림</p>
+              <p id="notif-perm-status" class="text-[10.5px] text-muted">권한 확인 중...</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="requestReminderPermission()" class="px-2.5 h-8 rounded-lg bg-elev border border-line text-[10.5px] font-extrabold text-cyan btn-tap">권한 허용</button>
+              <button type="button" onclick="sendTestReminder()" class="px-2.5 h-8 rounded-lg bg-elev border border-line text-[10.5px] font-extrabold text-zinc-200 btn-tap">테스트</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 items-center text-[11px]">
+            <label class="flex items-center gap-1 bg-bg border border-line rounded-xl px-2 h-9 font-bold text-zinc-200">
+              <input id="notif-rehab-on" type="checkbox" onchange="saveReminderSettings()" class="accent-emerald-500" />
+              <span>운동</span>
+              <input id="notif-rehab-time" type="time" onchange="saveReminderSettings()" class="ml-auto bg-transparent text-[10px] tabular-nums text-cyan focus:outline-none" />
+            </label>
+            <label class="flex items-center gap-1 bg-bg border border-line rounded-xl px-2 h-9 font-bold text-zinc-200">
+              <input id="notif-meal-on" type="checkbox" onchange="saveReminderSettings()" class="accent-emerald-500" />
+              <span>식단</span>
+              <input id="notif-meal-time" type="time" onchange="saveReminderSettings()" class="ml-auto bg-transparent text-[10px] tabular-nums text-cyan focus:outline-none" />
+            </label>
+            <label class="flex items-center gap-1 bg-bg border border-line rounded-xl px-2 h-9 font-bold text-zinc-200">
+              <input id="notif-night-on" type="checkbox" onchange="saveReminderSettings()" class="accent-emerald-500" />
+              <span>야식</span>
+              <input id="notif-night-time" type="time" onchange="saveReminderSettings()" class="ml-auto bg-transparent text-[10px] tabular-nums text-cyan focus:outline-none" />
+            </label>
+          </div>
+        </div>
+
+        <div id="hidden-ex-section" class="hidden pt-2 border-t border-line/70 space-y-1.5">
+          <p class="text-[11px] font-extrabold text-muted">숨긴 기본 종목 (탭하여 복구)</p>
+          <div id="hidden-ex-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </section>
+
+      <section class="bg-card border border-line rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-[13px] font-black text-white">저장소 진단 · 백업 / 복원</h2>
+          <span id="last-backup-label" class="text-[10px] font-bold text-muted tabular-nums">백업 기록 없음</span>
+        </div>
+        <div id="backup-reminder-banner" class="hidden rounded-xl bg-warn/15 border border-warn/40 px-3 py-2 text-[11px] font-bold text-amber-200 flex items-center justify-between gap-2">
+          <span>최근 7일 이상 JSON 백업이 없습니다. 안전하게 저장해 두세요.</span>
+          <button type="button" onclick="exportJSON()" class="px-2 py-1 rounded-lg bg-warn text-zinc-950 text-[10px] font-black shrink-0 btn-tap">지금 백업</button>
+        </div>
+        <div id="storage-diag" class="text-[11px] text-zinc-400 bg-bg border border-line rounded-xl p-2.5 space-y-1 tabular-nums">
+          <div>localStorage: <span class="text-ok font-bold">정상</span> · IndexedDB 미러: <span id="idb-status" class="text-ok font-bold">대기</span></div>
+          <div>저장된 기록 일수: <b id="diag-days" class="text-white">0일</b> · 수정된 제목/목표: <b id="diag-overrides" class="text-white">0개</b></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportJSON()" class="h-10 rounded-xl bg-elev border border-line text-[11.5px] font-extrabold text-zinc-100 btn-tap">JSON 백업 저장</button>
+          <button type="button" onclick="exportCSV()" class="h-10 rounded-xl bg-elev border border-line text-[11.5px] font-extrabold text-zinc-100 btn-tap">CSV 내보내기</button>
+        </div>
+        <label class="block w-full h-10 rounded-xl bg-cyan/15 border border-cyan/35 text-cyan text-[11.5px] font-black flex items-center justify-center cursor-pointer btn-tap">
+          JSON 백업 불러오기
+          <input type="file" accept="application/json,.json" onchange="importJSON(event)" class="hidden" />
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="copyBackupCode()" class="h-9 rounded-xl bg-elev border border-line text-[11px] font-extrabold text-zinc-200 btn-tap">백업 코드 복사</button>
+          <button type="button" onclick="openRestoreCodeModal()" class="h-9 rounded-xl bg-elev border border-line text-[11px] font-extrabold text-zinc-200 btn-tap">코드 붙여넣기 복원</button>
+        </div>
+        <button type="button" onclick="confirmWipeToday()" class="w-full h-9 rounded-xl bg-bad/15 border border-bad/35 text-bad text-[11px] font-extrabold btn-tap">오늘 날짜 기록만 초기화</button>
+      </section>
+
+      <section class="bg-card border border-line rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-[13px] font-black text-white">나만의 자극 문구 추가</h2>
+          <span id="quote-count-badge" class="text-[10.5px] font-extrabold text-muted tabular-nums">총 105개</span>
+        </div>
+        <div class="flex gap-1.5">
+          <select id="custom-quote-cat" class="h-9 px-2 rounded-xl bg-bg border border-line text-[11px] font-bold text-ink shrink-0">
+            <option value="독한 맛">독한 맛</option>
+            <option value="현실·담백">현실·담백</option>
+            <option value="충동·절제">충동·절제</option>
+            <option value="버티기·재도전">버티기·재도전</option>
+            <option value="거장·고전">거장·고전</option>
+          </select>
+          <input id="custom-quote-input" type="text" placeholder="직접 볼 자극 문구 입력..." class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-bg border border-line text-[12px] text-ink placeholder:text-zinc-600 focus:outline-none focus:border-cyan" />
+          <button type="button" onclick="addCustomQuote()" class="px-3 h-9 rounded-xl bg-ok text-slate-950 text-[11.5px] font-black shrink-0 btn-tap">추가</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 5: 일기·식단 -->
+    <main id="tab-journal" class="hidden flex-1 px-3 pt-3 space-y-3">
+      <section class="bg-card border border-line rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-cyan"></span>
+            <h2 class="text-[13px] font-black text-white">내 몸 상태 · 체중</h2>
+          </div>
+          <span id="journal-date-badge" class="text-[10.5px] font-extrabold text-cyan tabular-nums">2026-12-19</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 items-end">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between h-4">
+              <label for="journal-weight" class="text-[10.5px] font-bold text-muted leading-none">체중 (kg)</label>
+              <span id="journal-weight-diff" class="text-[10px] font-extrabold tabular-nums text-muted leading-none"></span>
+            </div>
+            <input id="journal-weight" type="number" step="0.1" inputmode="decimal" placeholder="예: 89.4" oninput="saveJournalField('weight', this.value)" class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[13px] font-black text-ink tabular-nums focus:outline-none focus:border-cyan" />
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between h-4">
+              <label for="journal-sleep" class="text-[10.5px] font-bold text-muted leading-none">수면 시간</label>
+              <span class="text-[10px] font-bold text-zinc-500 leading-none">시간</span>
+            </div>
+            <input id="journal-sleep" type="number" step="0.5" min="0" max="24" inputmode="decimal" placeholder="예: 7.5" oninput="saveJournalField('sleep', this.value)" class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[13px] font-black text-ink tabular-nums focus:outline-none focus:border-cyan" />
+          </div>
+        </div>
+
+        <div id="weight-chart-wrap" class="rounded-xl bg-bg border border-line p-2.5 space-y-1.5"></div>
+
+        <div class="space-y-1.5">
+          <span class="block text-[10.5px] font-bold text-muted">오늘 컨디션</span>
+          <div id="journal-mood-btns" class="grid grid-cols-5 gap-1">
+            <button type="button" onclick="setJournalMood('최악')" data-mood="최악" class="jmood-btn h-8 rounded-xl border text-[10.5px] font-extrabold btn-tap">최악</button>
+            <button type="button" onclick="setJournalMood('별로')" data-mood="별로" class="jmood-btn h-8 rounded-xl border text-[10.5px] font-extrabold btn-tap">별로</button>
+            <button type="button" onclick="setJournalMood('보통')" data-mood="보통" class="jmood-btn h-8 rounded-xl border text-[10.5px] font-extrabold btn-tap">보통</button>
+            <button type="button" onclick="setJournalMood('좋음')" data-mood="좋음" class="jmood-btn h-8 rounded-xl border text-[10.5px] font-extrabold btn-tap">좋음</button>
+            <button type="button" onclick="setJournalMood('최고')" data-mood="최고" class="jmood-btn h-8 rounded-xl border text-[10.5px] font-extrabold btn-tap">최고</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="block text-[10.5px] font-bold text-muted">몸 상태 태그 (복수 선택)</span>
+          <div id="journal-tags-wrap" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </section>
+
+      <section class="bg-card border border-line rounded-2xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-1.5 h-4 rounded-full bg-ok shrink-0"></span>
+            <h2 class="text-[13px] font-black text-white shrink-0">오늘의 식단</h2>
+            <button type="button" onclick="openDietRouletteModal()" class="px-2 py-0.5 rounded-lg bg-ok/15 border border-ok/40 text-[10px] font-black text-ok shrink-0 btn-tap">🎲 뭐 먹지?</button>
+            <button type="button" onclick="copyPrevMeals()" class="px-2 py-0.5 rounded-lg bg-elev border border-line text-[10px] font-extrabold text-zinc-300 hover:text-white shrink-0 btn-tap">어제 복사</button>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10.5px] font-bold text-muted">💧 물</span>
+            <button type="button" onclick="addJournalWater(-1)" class="w-6 h-6 rounded-lg bg-elev border border-line text-[11px] font-black text-zinc-300 btn-tap">-</button>
+            <span id="journal-water-text" class="text-[11px] font-black text-cyan tabular-nums min-w-[44px] text-center">0잔</span>
+            <button type="button" onclick="addJournalWater(1)" class="w-6 h-6 rounded-lg bg-elev border border-line text-[11px] font-black text-zinc-100 btn-tap">+</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-14 text-[11px] font-extrabold text-zinc-400 shrink-0 whitespace-nowrap">아침</span>
+            <input id="meal-breakfast" type="text" placeholder="예: 삶은 계란 2개, 두유..." oninput="saveJournalMeal('breakfast', this.value)" class="flex-1 h-9 px-3 rounded-xl bg-bg border border-line text-[12px] text-ink placeholder:text-zinc-600 focus:outline-none focus:border-ok" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-14 text-[11px] font-extrabold text-zinc-400 shrink-0 whitespace-nowrap">점심</span>
+            <input id="meal-lunch" type="text" placeholder="예: 현미밥 반공기, 닭가슴살..." oninput="saveJournalMeal('lunch', this.value)" class="flex-1 h-9 px-3 rounded-xl bg-bg border border-line text-[12px] text-ink placeholder:text-zinc-600 focus:outline-none focus:border-ok" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-14 text-[11px] font-extrabold text-zinc-400 shrink-0 whitespace-nowrap">저녁</span>
+            <input id="meal-dinner" type="text" placeholder="예: 두부, 야채, 쉐이크..." oninput="saveJournalMeal('dinner', this.value)" class="flex-1 h-9 px-3 rounded-xl bg-bg border border-line text-[12px] text-ink placeholder:text-zinc-600 focus:outline-none focus:border-ok" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-14 text-[11px] font-extrabold text-zinc-400 shrink-0 whitespace-nowrap">간식·기타</span>
+            <input id="meal-snack" type="text" placeholder="예: 프로틴, 견과류, 커피..." oninput="saveJournalMeal('snack', this.value)" class="flex-1 h-9 px-3 rounded-xl bg-bg border border-line text-[12px] text-ink placeholder:text-zinc-600 focus:outline-none focus:border-ok" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-card border border-line rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-warn"></span>
+            <label for="journal-diary" class="text-[13px] font-black text-white">오늘의 일기</label>
+          </div>
+          <span id="journal-char-count" class="text-[10px] font-semibold text-muted tabular-nums">0자 · 자동 저장</span>
+        </div>
+        <textarea id="journal-diary" rows="5" placeholder="오늘 하루 느낀 점, 몸의 변화, 잘 버틴 순간이나 힘들었던 점을 솔직하게 기록해 두세요..." oninput="saveJournalField('diary', this.value)" class="w-full rounded-xl bg-bg border border-line px-3 py-2.5 text-[12.5px] leading-relaxed text-ink placeholder:text-zinc-600 focus:outline-none focus:border-warn resize-y"></textarea>
+      </section>
+
+      <section class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-[11.5px] font-black text-muted">최근 일기 · 식단 기록</h3>
+          <span id="journal-history-count" class="text-[10px] font-bold text-zinc-500 tabular-nums">0일</span>
+        </div>
+        <div id="journal-history-list" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- TICKER -->
+    <div id="stimulus-bar" onclick="handleStimulusBarClick()" class="fixed bottom-[64px] left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[456px] z-30 h-9 rounded-xl bg-card/95 backdrop-blur-md border border-line px-3 flex items-center justify-between gap-2 cursor-pointer shadow-lg">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="ticker-dot" class="w-1.5 h-1.5 rounded-full bg-bad shrink-0"></span>
+        <span id="ticker-text" class="text-[11px] font-bold text-zinc-300 truncate">변명은 지금 편하고, 결과는 평생 아프다.</span>
+      </div>
+      <span id="ticker-badge" class="text-[10px] font-black text-muted tabular-nums shrink-0">포스터 ›</span>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 px-3 pb-[calc(8px+var(--safe-bottom))] pt-1.5">
+      <div class="grid grid-cols-5 gap-1 bg-elev/90 backdrop-blur-xl border border-line rounded-2xl p-1 shadow-2xl">
+        <button type="button" onclick="switchTab('today')" data-tab="today" class="nav-btn h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 btn-tap"><span class="text-[14px] leading-none">◉</span><span class="text-[9.5px] font-extrabold">오늘</span></button>
+        <button type="button" onclick="switchTab('timer')" data-tab="timer" class="nav-btn h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 btn-tap"><span class="text-[14px] leading-none">⏱</span><span class="text-[9.5px] font-extrabold">타이머</span></button>
+        <button type="button" onclick="switchTab('records')" data-tab="records" class="nav-btn h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 btn-tap"><span class="text-[14px] leading-none">▦</span><span class="text-[9.5px] font-extrabold">기록</span></button>
+        <button type="button" onclick="switchTab('journal')" data-tab="journal" class="nav-btn h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 btn-tap"><span class="text-[14px] leading-none">✎</span><span class="text-[9.5px] font-extrabold">일기·식단</span></button>
+        <button type="button" onclick="switchTab('settings')" data-tab="settings" class="nav-btn relative h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 btn-tap">
+          <span id="settings-backup-dot" class="hidden absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-warn ring-2 ring-elev"></span>
+          <span class="text-[14px] leading-none">⚙</span><span class="text-[9.5px] font-extrabold">앱·백업</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODALS -->
+  <div id="edit-ex-modal" onclick="if(event.target===this) closeEditExModal()" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-[456px] bg-card border-t sm:border border-line rounded-t-2xl sm:rounded-2xl p-4 pb-6 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-[14px] font-black text-ink">운동 제목 · 목표 수정</h3>
+          <p class="text-[10.5px] text-muted">변경 내용은 오늘 · 타이머 · 기록 탭에 즉시 반영됩니다.</p>
+        </div>
+        <button type="button" onclick="closeEditExModal()" class="w-8 h-8 rounded-lg bg-elev border border-line text-muted text-[13px] font-black btn-tap">✕</button>
+      </div>
+      <div class="space-y-1">
+        <label for="edit-ex-title" class="block text-[11px] font-extrabold text-muted">운동 제목</label>
+        <input id="edit-ex-title" type="text" class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[13px] font-bold text-ink focus:outline-none focus:border-cyan" />
+      </div>
+      <div id="edit-ex-cat-wrap" class="space-y-1">
+        <div class="flex items-center justify-between">
+          <label for="edit-ex-cat" class="block text-[11px] font-extrabold text-muted">카테고리</label>
+          <button type="button" onclick="openCatModal('edit')" class="text-[10.5px] font-black text-ok btn-tap">+ 새 카테고리</button>
+        </div>
+        <select id="edit-ex-cat" class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-cyan"></select>
+      </div>
+      <div id="edit-ex-target-wrap" class="space-y-1">
+        <label id="edit-ex-target-label" for="edit-ex-target" class="block text-[11px] font-extrabold text-muted">목표 수치</label>
+        <div class="flex items-center gap-2">
+          <input id="edit-ex-target" type="number" min="1" inputmode="numeric" class="flex-1 h-10 px-3 rounded-xl bg-bg border border-line text-[13px] font-black text-ink tabular-nums focus:outline-none focus:border-cyan" />
+          <span id="edit-ex-target-unit" class="text-[12px] font-extrabold text-muted shrink-0">회</span>
+          <select id="edit-ex-time-unit" class="hidden h-10 px-2.5 rounded-xl bg-bg border border-line text-[12px] font-black text-ink focus:outline-none focus:border-cyan shrink-0">
+            <option value="min">분</option>
+            <option value="sec">초</option>
+          </select>
+        </div>
+        <p id="edit-ex-target-hint" class="text-[10px] text-muted"></p>
+      </div>
+      <div class="flex items-center gap-1.5 pt-0.5">
+        <button type="button" onclick="moveEditingExercise(-1)" class="flex-1 h-9 rounded-xl bg-bg border border-line text-[11px] font-extrabold text-zinc-200 btn-tap">▲ 위로</button>
+        <button type="button" onclick="moveEditingExercise(1)" class="flex-1 h-9 rounded-xl bg-bg border border-line text-[11px] font-extrabold text-zinc-200 btn-tap">▼ 아래로</button>
+        <button type="button" id="edit-ex-hide-btn" onclick="hideEditingExercise()" class="flex-1 h-9 rounded-xl bg-warn/15 border border-warn/35 text-[11px] font-extrabold text-amber-300 btn-tap">종목 숨기기</button>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" id="edit-ex-left-btn" onclick="handleEditLeftAction()" class="flex-1 h-10 rounded-xl bg-elev border border-line text-[11.5px] font-extrabold text-zinc-300 btn-tap">원래대로 복구</button>
+        <button type="button" onclick="saveExerciseOverride()" class="flex-[1.6] h-10 rounded-xl bg-ok text-slate-950 text-[12px] font-black btn-tap">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="add-ex-modal" onclick="if(event.target===this) closeAddExModal()" class="hidden fixed inset-0 z-[122] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto bg-card border-t sm:border border-line rounded-t-2xl sm:rounded-2xl p-4 pb-[calc(20px+var(--safe-bottom))] space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-[14px] font-black text-ink">새 운동 · 습관 추가</h3>
+          <p class="text-[10.5px] text-muted">횟수 또는 시간(분·초) 중 원하는 방식을 선택하세요.</p>
+        </div>
+        <button type="button" onclick="closeAddExModal()" class="w-8 h-8 rounded-lg bg-elev border border-line text-muted text-[13px] font-black shrink-0 btn-tap">✕</button>
+      </div>
+      <div class="space-y-1">
+        <label for="add-ex-title" class="block text-[11px] font-extrabold text-muted">종목 이름</label>
+        <input id="add-ex-title" type="text" placeholder="예: 플랭크, 폼롤러 풀기, 물 2L..." class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[13px] font-bold text-ink focus:outline-none focus:border-cyan" />
+      </div>
+      <div class="space-y-1">
+        <div class="flex items-center justify-between">
+          <label for="add-ex-cat" class="block text-[11px] font-extrabold text-muted">카테고리</label>
+          <button type="button" onclick="openCatModal('add')" class="text-[10.5px] font-black text-ok btn-tap">+ 새 카테고리</button>
+        </div>
+        <select id="add-ex-cat" class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-cyan"></select>
+      </div>
+      <div class="space-y-1.5">
+        <span class="block text-[11px] font-extrabold text-muted">기록 방식 선택</span>
+        <input type="hidden" id="add-ex-type" value="reps" />
+        <div class="grid grid-cols-3 gap-1.5 bg-bg border border-line rounded-xl p-1">
+          <button type="button" id="add-mode-reps" onclick="setAddExMode('reps')" class="h-9 rounded-lg text-[11.5px] font-black bg-white text-zinc-950 btn-tap">횟수</button>
+          <button type="button" id="add-mode-time" onclick="setAddExMode('time')" class="h-9 rounded-lg text-[11.5px] font-black text-zinc-400 btn-tap">시간 (분·초)</button>
+          <button type="button" id="add-mode-status" onclick="setAddExMode('status')" class="h-9 rounded-lg text-[11.5px] font-black text-zinc-400 btn-tap">O/X 습관</button>
+        </div>
+      </div>
+      <div id="add-ex-reps-fields" class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-1.5 bg-bg border border-line rounded-xl p-1">
+          <button type="button" id="add-reps-single" onclick="setAddRepsPaired(false)" class="h-8 rounded-lg text-[11px] font-black bg-elev text-white btn-tap">단일 횟수</button>
+          <button type="button" id="add-reps-paired" onclick="setAddRepsPaired(true)" class="h-8 rounded-lg text-[11px] font-black text-zinc-400 btn-tap">좌 · 우 분할</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-1">
+            <label id="add-ex-target-label" for="add-ex-target" class="block text-[11px] font-extrabold text-muted">목표 횟수</label>
+            <input id="add-ex-target" type="number" min="1" value="100" inputmode="numeric" class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[13px] font-black text-ink tabular-nums focus:outline-none focus:border-cyan" />
+          </div>
+          <div class="space-y-1">
+            <label for="add-ex-setreps" class="block text-[11px] font-extrabold text-muted">1세트 횟수</label>
+            <input id="add-ex-setreps" type="number" min="1" value="20" inputmode="numeric" class="w-full h-10 px-3 rounded-xl bg-bg border border-line text-[13px] font-black text-ink tabular-nums focus:outline-none focus:border-cyan" />
+          </div>
+        </div>
+      </div>
+      <div id="add-ex-time-fields" class="hidden space-y-1.5">
+        <label for="add-ex-time-val" class="block text-[11px] font-extrabold text-muted">목표 시간</label>
+        <div class="flex items-center gap-2">
+          <input id="add-ex-time-val" type="number" min="1" value="30" inputmode="numeric" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-bg border border-line text-[13px] font-black text-ink tabular-nums focus:outline-none focus:border-cyan" />
+          <div class="grid grid-cols-2 gap-1 bg-bg border border-line rounded-xl p-1 shrink-0">
+            <button type="button" onclick="setAddTimeUnit('min')" id="add-unit-min" class="px-3 h-8 rounded-lg text-[11.5px] font-black bg-white text-zinc-950 btn-tap">분</button>
+            <button type="button" onclick="setAddTimeUnit('sec')" id="add-unit-sec" class="px-3 h-8 rounded-lg text-[11.5px] font-black text-zinc-400 btn-tap">초</button>
+          </div>
+        </div>
+        <p id="add-ex-time-hint" class="text-[10px] text-muted">분 단위 · 카드에 -1분/+1분/+5분/+10분 버튼이 표시됩니다.</p>
+      </div>
+      <div id="add-ex-status-hint" class="hidden rounded-xl bg-bg border border-line px-3 py-2 text-[11px] text-muted font-semibold">O 성공 / X 실패 2버튼 전용 습관으로 추가됩니다.</div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="closeAddExModal()" class="flex-1 h-10 rounded-xl bg-elev border border-line text-[11.5px] font-extrabold text-zinc-300 btn-tap">취소</button>
+        <button type="button" onclick="saveNewCustomExercise()" class="flex-[1.6] h-10 rounded-xl bg-ok text-slate-950 text-[12px] font-black btn-tap">추가하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="cat-modal" onclick="if(event.target===this) closeCatModal()" class="hidden fixed inset-0 z-[126] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="w-full max-w-[430px] max-h-[82dvh] overflow-y-auto bg-card border-t sm:border border-line rounded-t-2xl sm:rounded-2xl p-4 pb-[calc(20px+var(--safe-bottom))] space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-[14px] font-black text-ink">카테고리 추가 · 관리</h3>
+        <button type="button" onclick="closeCatModal()" class="w-8 h-8 rounded-lg bg-elev border border-line text-muted text-[13px] font-black shrink-0 btn-tap">✕</button>
+      </div>
+      <div class="flex gap-1.5">
+        <input id="new-cat-name" type="text" maxlength="12" placeholder="예: 코어, 종아리, 스트레칭..." onkeydown="if(event.key==='Enter') addCustomCategory()" class="flex-1 min-w-0 h-10 px-3 rounded-xl bg-bg border border-line text-[12.5px] font-bold text-ink focus:outline-none focus:border-ok" />
+        <button type="button" onclick="addCustomCategory()" class="px-4 h-10 rounded-xl bg-ok text-slate-950 text-[12px] font-black shrink-0 btn-tap">추가</button>
+      </div>
+      <div id="custom-cat-list" class="flex flex-wrap gap-1.5"></div>
+      <button type="button" onclick="closeCatModal()" class="w-full h-10 rounded-xl bg-elev border border-line text-[12px] font-extrabold text-zinc-200 btn-tap">닫기</button>
+    </div>
+  </div>
+
+  <div id="modal-overlay" onclick="if(event.target===this) closeModal()" class="hidden fixed inset-0 z-[115] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div id="modal-body" class="w-full max-w-[440px] bg-card border border-line rounded-2xl p-4 space-y-3"></div>
+  </div>
+
+  <div id="reward-modal" onclick="if(event.target===this) closeRewardModal()" class="hidden fixed inset-0 z-[123] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto bg-card border-t sm:border border-line rounded-t-2xl sm:rounded-2xl p-4 pb-[calc(20px+var(--safe-bottom))] space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-[14px] font-black text-white">🐷 방어 적금통 · 완주 도장</h3>
+        <button type="button" onclick="closeRewardModal()" class="w-8 h-8 rounded-lg bg-elev border border-line text-muted text-[13px] font-black btn-tap">✕</button>
+      </div>
+      <div class="rounded-2xl bg-bg border border-line p-3.5 space-y-2">
+        <div class="flex items-end justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold text-muted">현재 누적 방어 적금</p>
+            <p id="rm-total-amount" class="text-[24px] font-black text-amber-400 tabular-nums leading-tight">0원</p>
+          </div>
+          <div class="text-right text-[10.5px] font-bold text-zinc-300 tabular-nums">
+            <p id="rm-defense-count">배달 방어 0회</p>
+            <p id="rm-stamp-count" class="text-ok">🏅 올클리어 도장 0개</p>
+          </div>
+        </div>
+        <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden"><div id="rm-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400" style="width:0%"></div></div>
+        <p id="rm-goal-hint" class="text-[10.5px] font-bold text-zinc-400 tabular-nums"></p>
+      </div>
+      <div id="rm-stamp-grid" class="grid grid-cols-7 gap-1.5"></div>
+      <div class="space-y-2 pt-1 border-t border-line/70">
+        <input id="rm-goal-name" type="text" placeholder="목표 보상" class="w-full h-9 px-3 rounded-xl bg-bg border border-line text-[12px] font-bold text-ink" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="rm-per-defense" type="number" step="1000" min="1000" class="w-full h-9 px-3 rounded-xl bg-bg border border-line text-[12px] font-black text-ink tabular-nums" />
+          <input id="rm-goal-amount" type="number" step="10000" min="10000" class="w-full h-9 px-3 rounded-xl bg-bg border border-line text-[12px] font-black text-ink tabular-nums" />
+        </div>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="addBonusSaving(5000)" class="flex-1 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-black btn-tap">+5천원 보너스</button>
+        <button type="button" onclick="saveRewardSettings()" class="flex-[1.5] h-10 rounded-xl bg-ok text-slate-950 text-[12px] font-black btn-tap">설정 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="roulette-modal" onclick="if(event.target===this) closeDietRouletteModal()" class="hidden fixed inset-0 z-[124] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-3">
+    <div class="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto bg-card border-t sm:border border-line rounded-t-2xl sm:rounded-2xl p-4 pb-[calc(20px+var(--safe-bottom))] space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-[14px] font-black text-white">🎲 오늘 뭐 먹지? 식단 룰렛</h3>
+        <button type="button" onclick="closeDietRouletteModal()" class="w-8 h-8 rounded-lg bg-elev border border-line text-muted text-[13px] font-black btn-tap">✕</button>
+      </div>
+      <div class="rounded-2xl bg-bg border border-ok/35 p-4 text-center space-y-1.5">
+        <span class="text-[10px] font-extrabold text-ok tracking-wider uppercase">오늘의 추천 메뉴</span>
+        <p id="roulette-result-name" class="text-[17px] font-black text-white leading-snug min-h-[1.5em]">아래 버튼을 눌러 돌려보세요!</p>
+        <p id="roulette-result-tip" class="text-[11px] font-semibold text-zinc-400 min-h-[1.4em]">냉장고 재료 기준 초간단 메뉴를 뽑아드립니다.</p>
+      </div>
+      <button type="button" id="roulette-spin-btn" onclick="spinDietRoulette()" class="w-full h-11 rounded-xl bg-ok text-slate-950 text-[13px] font-black btn-tap">🎲 룰렛 돌리기</button>
+      <div id="roulette-apply-row" class="hidden grid grid-cols-4 gap-1.5">
+        <button type="button" onclick="applyRouletteToMeal('breakfast')" class="h-8 rounded-lg bg-elev border border-line text-[10.5px] font-extrabold text-zinc-200 btn-tap">아침 넣기</button>
+        <button type="button" onclick="applyRouletteToMeal('lunch')" class="h-8 rounded-lg bg-elev border border-line text-[10.5px] font-extrabold text-zinc-200 btn-tap">점심 넣기</button>
+        <button type="button" onclick="applyRouletteToMeal('dinner')" class="h-8 rounded-lg bg-elev border border-line text-[10.5px] font-extrabold text-zinc-200 btn-tap">저녁 넣기</button>
+        <button type="button" onclick="applyRouletteToMeal('snack')" class="h-8 rounded-lg bg-elev border border-line text-[10.5px] font-extrabold text-zinc-200 btn-tap">간식 넣기</button>
+      </div>
+      <div class="space-y-2 pt-2 border-t border-line/70">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold text-muted">등록된 내 식단 후보</span>
+          <span id="roulette-count-badge" class="text-[10px] font-bold text-zinc-500 tabular-nums">0개</span>
+        </div>
+        <div id="roulette-menu-chips" class="flex flex-wrap gap-1.5 max-h-[110px] overflow-y-auto thin-scrollbar"></div>
+        <div class="flex gap-1.5 pt-1">
+          <input id="roulette-new-name" type="text" placeholder="메뉴 추가" class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-bg border border-line text-[11.5px] text-ink" />
+          <button type="button" onclick="addDietMenuOption()" class="px-3 h-9 rounded-xl bg-elev border border-line text-[11px] font-black text-zinc-100 shrink-0 btn-tap">+ 추가</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POSTER MODE -->
+  <div id="poster-overlay" class="hidden fixed inset-0 z-[130] bg-black/95 flex items-center justify-center p-0 sm:p-3">
+    <div id="poster-frame" class="w-full max-w-[430px] h-[100dvh] sm:h-[92dvh] sm:rounded-3xl border-0 sm:border flex flex-col justify-between p-4 poster-theme-red overflow-hidden relative">
+      <div class="flex items-center justify-between gap-1.5 shrink-0">
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="setPosterTab('quote')" id="poster-tab-quote" class="px-2 py-1 rounded-lg text-[10px] font-black border border-current/30 bg-white/10 btn-tap">명언 포스터</button>
+          <button type="button" onclick="setPosterTab('manifesto')" id="poster-tab-manifesto" class="px-2 py-1 rounded-lg text-[10px] font-black border border-current/20 opacity-70 btn-tap">5원칙</button>
+          <button type="button" onclick="setPosterTab('calorie')" id="poster-tab-calorie" class="px-2 py-1 rounded-lg text-[10px] font-black border border-current/20 opacity-70 btn-tap">🔥 유혹 환산</button>
+        </div>
+        <button type="button" onclick="closePosterMode()" class="w-8 h-8 rounded-full border border-current/25 flex items-center justify-center text-sm font-black shrink-0 btn-tap">✕</button>
+      </div>
+      <div class="flex items-center justify-between gap-2 shrink-0 pt-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="setPosterTheme('red')" class="w-5 h-5 rounded-full bg-red-600 border border-white/60 btn-tap"></button>
+          <button type="button" onclick="setPosterTheme('yellow')" class="w-5 h-5 rounded-full bg-amber-400 border border-white/60 btn-tap"></button>
+          <button type="button" onclick="setPosterTheme('white')" class="w-5 h-5 rounded-full bg-zinc-100 border border-zinc-500 btn-tap"></button>
+          <button type="button" onclick="setPosterTheme('emerald')" class="w-5 h-5 rounded-full bg-emerald-500 border border-white/60 btn-tap"></button>
+        </div>
+        <span id="poster-cat-pill" class="text-[10px] font-black px-2 py-0.5 rounded-full border border-current/25">독한 맛 · 1/105</span>
+      </div>
+      <div class="flex-1 flex flex-col items-center justify-center text-center px-1 py-3 min-h-0">
+        <div id="poster-quote-view" class="space-y-4 px-1">
+          <p id="poster-quote-text" class="font-black leading-tight tracking-tight" style="font-size: clamp(1.35rem, 6.2vw, 2.05rem);"></p>
+          <p id="poster-quote-author" class="text-[12px] font-bold opacity-75"></p>
+        </div>
+        <div id="poster-manifesto-view" class="hidden w-full text-left space-y-2.5 text-[13px] font-bold leading-snug px-1">
+          <p>1. 통증이 올라오면 멈춘다. 자존심보다 몸이 먼저다.</p>
+          <p>2. 완벽한 날은 없다. 1개라도 움직인 날만 내 기록이다.</p>
+          <p>3. 충동은 15분만 미룬다. 바로 먹지 말고 먼저 버틴다.</p>
+          <p>4. 자정이 지나도 어제를 지우지 않는다. 누적만이 답이다.</p>
+          <p>5. 변명할 시간에 마사지볼 하나라도 밟는다.</p>
+        </div>
+        <div id="poster-calorie-view" class="hidden w-full text-left space-y-2">
+          <div class="flex items-center gap-1.5">
+            <input id="cal-food-search" type="text" oninput="setCalFoodQuery(this.value)" placeholder="유혹 메뉴 검색..." class="flex-1 min-w-0 h-8 px-2.5 rounded-xl bg-black/35 border border-current/25 text-[11px] font-bold" />
+            <span id="cal-food-count" class="px-2 py-1 rounded-lg bg-black/30 border border-current/20 text-[9.5px] font-black tabular-nums shrink-0">100개</span>
+          </div>
+          <div id="cal-cat-pills" class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <div id="calorie-food-chips" class="flex flex-wrap gap-1 max-h-[112px] overflow-y-auto thin-scrollbar pr-0.5"></div>
+          <div id="calorie-result-card" class="rounded-2xl border border-current/25 bg-black/30 p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="cal-food-title" class="text-[13.5px] font-black truncate">🍗 치킨 반 마리</span>
+              <span id="cal-food-kcal" class="px-2 py-0.5 rounded-md bg-red-500/25 border border-red-400/40 text-[10.5px] font-black text-red-300 tabular-nums shrink-0">1,100 kcal</span>
+            </div>
+            <p class="text-[10.5px] font-bold opacity-85 leading-snug"><span class="sweat-drop">💦</span> 내 루틴 기준 환산:</p>
+            <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+              <div class="rounded-xl bg-black/35 border border-current/15 p-2">
+                <p id="cal-walk-label" class="text-[9.5px] font-bold opacity-70">내 걷기 (40분)</p>
+                <p id="cal-walk-eq" class="text-[15px] font-black text-amber-300 tabular-nums">5.5번</p>
+              </div>
+              <div class="rounded-xl bg-black/35 border border-current/15 p-2">
+                <p class="text-[9.5px] font-bold opacity-70">재활 풀루틴 기준</p>
+                <p id="cal-rehab-eq" class="text-[15px] font-black text-red-300 tabular-nums">3.1일치</p>
+              </div>
+            </div>
+            <p id="cal-warning-note" class="text-[10px] font-bold opacity-80 leading-snug"></p>
+          </div>
+        </div>
+      </div>
+      <div class="shrink-0 space-y-2.5">
+        <div class="rounded-2xl border border-current/20 bg-black/25 px-3 py-2 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold opacity-75">독립 충동 식히기</p>
+            <p id="cooldown-display" class="text-[15px] font-black tabular-nums">15:00</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="toggleCooldown()" id="cooldown-toggle-btn" class="px-2.5 py-1.5 rounded-xl bg-amber-500 text-zinc-950 text-[10.5px] font-black btn-tap">15분 시작</button>
+            <button type="button" onclick="resetCooldown()" class="px-2 py-1.5 rounded-xl border border-current/25 text-[10.5px] font-bold btn-tap">↺</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="prevPosterQuote()" class="h-10 rounded-xl border border-current/25 text-[12px] font-black btn-tap">‹ 이전</button>
+          <button type="button" onclick="randomPosterQuote()" class="h-10 rounded-xl bg-white/15 border border-current/35 text-[12.5px] font-black btn-tap">🎲 랜덤</button>
+          <button type="button" onclick="nextPosterQuote()" class="h-10 rounded-xl border border-current/25 text-[12px] font-black btn-tap">다음 ›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-[112px] left-1/2 -translate-x-1/2 z-[150] w-[calc(100%-24px)] max-w-[440px] flex flex-col gap-1.5 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'challenge_timer_v6_state';
+    const OVERRIDE_KEY = 'challenge_ex_overrides_v1';
+    const CUSTOM_EX_KEY = 'challenge_custom_exercises_v1';
+    const CUSTOM_CATS_KEY = 'challenge_custom_cats_v1';
+    const EX_ORDER_KEY = 'challenge_ex_order_v1';
+    const HIDDEN_EX_KEY = 'challenge_hidden_ex_v1';
+    const QUOTES_CUSTOM_KEY = 'challenge_custom_quotes_v1';
+    const SPLASH_TITLE_KEY = 'challenge_splash_title_v1';
+    const IDB_NAME = 'rehab_challenge_db';
+    const IDB_STORE = 'snapshots';
+
+    const SIDE_META = {
+      L: { label: '좌', full: '좌측' },
+      R: { label: '우', full: '우측' },
+      B: { label: '양발', full: '양발' },
+    };
+
+    const MASSAGE_PARTS = ['허벅지 (앞·바깥)', '종아리', '복근·갈비뼈', '엉덩이'];
+    const JOURNAL_TAGS = ['허리 뻐근', '종아리 당김', '신경 저림', '무릎 묵직', '어깨 뭉침', '수면 부족', '배달 유혹', '컨디션 좋음'];
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'upper', name: '상체' },
+      { id: 'lower', name: '하체' },
+      { id: 'massage', name: '마사지' },
+      { id: 'habit', name: '습관' },
+    ];
+
+    const DEFAULT_DIET_MENUS = [
+      { name: '삶은 계란 2~3개 + 무가당 두유', tip: '단백질 20g+ · 3분 컷' },
+      { name: '닭가슴살 1팩 + 현미밥 반공기 + 김치', tip: '전자레인지 2분 고정 식단' },
+      { name: '두부 반 모 + 구운 김 + 간장 살짝', tip: '속 편하고 칼로리 낮음' },
+      { name: '그릭요거트 + 바나나 반 개 + 견과류', tip: '단 게 당길 때 방어' },
+      { name: '오트밀 계란죽', tip: '포만감 오래 가는 조합' },
+      { name: '기름 뺀 참치캔 + 햇반 반 + 김', tip: '단백질 채우기 딱 좋음' },
+    ];
+
+    const DEFAULT_EXERCISES = [
+      { id: 'massage', name: '전신 마사지 및 스트레칭', cat: 'massage', type: 'time', targetMinutes: 30, targetSeconds: 1800, badge: '먼저 풀기', badgeTone: 'amber', guideParts: MASSAGE_PARTS },
+      { id: 'glute_med', name: '좌·우 중둔근', cat: 'lower', type: 'paired_reps', sides: ['L', 'R'], setCount: 5, repsPerSet: 20 },
+      { id: 'hip_hinge', name: '좌·우·양발 힙힌지', cat: 'lower', type: 'paired_reps', sides: ['L', 'R', 'B'], setCount: 5, repsPerSet: 20 },
+      { id: 'iliacus', name: '장골근 운동', cat: 'lower', type: 'paired_reps', sides: ['L', 'R'], setCount: 5, repsPerSet: 20 },
+      { id: 'calf_raise', name: '카프 레이즈 (앞꿈치 버티기)', cat: 'lower', type: 'reps', setCount: 5, repsPerSet: 20 },
+      { id: 'toe_raise', name: '토 레이즈 · 힐 드롭 (뒤꿈치 늘리기)', cat: 'lower', type: 'reps', setCount: 5, repsPerSet: 20 },
+      { id: 'core_breath', name: '복압운동', cat: 'upper', type: 'time', targetMinutes: 30, targetSeconds: 1800 },
+      { id: 'prone_fly', name: '엎드려서 팔벌리기 (어깨)', cat: 'upper', type: 'time', targetMinutes: 30, targetSeconds: 1800, orGroup: 'shoulder', orLabel: '어깨 택1' },
+      { id: 'band_back', name: '밴드 등 운동 (날개뼈 모으기)', cat: 'upper', type: 'reps', setCount: 5, repsPerSet: 20, orGroup: 'shoulder', orLabel: '어깨 택1' },
+      { id: 'superman', name: '슈퍼맨 자세 (등 타겟)', cat: 'upper', type: 'reps', setCount: 5, repsPerSet: 20, orGroup: 'back', orLabel: '등 택1' },
+      { id: 'hinge_row', name: '힙힌지 자세 덤벨 등당기기', cat: 'upper', type: 'reps', setCount: 5, repsPerSet: 20, orGroup: 'back', orLabel: '등 택1' },
+      { id: 'walking', name: '걷기', cat: 'habit', type: 'time', targetMinutes: 40, targetSeconds: 2400, badge: '유산소', badgeTone: 'cyan' },
+      { id: 'no_delivery', name: '배달음식 X', cat: 'habit', type: 'status', binaryOnly: true },
+    ];
+
+    const CAL_FOOD_CATS = ['전체', '치킨·피자', '분식·야식', '중식·아시안', '한식·고기', '디저트·술'];
+    const TEMPTATION_FOODS = (() => {
+      const base = [
+        { id: 'c01', cat: '치킨·피자', icon: '🍗', name: '치킨 반 마리', kcal: 1100, note: '내일 아침 붓기 +1.0~1.5kg 예상' },
+        { id: 'c02', cat: '치킨·피자', icon: '🍕', name: '피자 2조각', kcal: 620, note: '정제 탄수+치즈 조합 · 붓기 주의' },
+        { id: 'c03', cat: '분식·야식', icon: '🍜', name: '마라탕 1그릇', kcal: 980, note: '나트륨 폭탄 · 다음 날 체중 급등' },
+        { id: 'c04', cat: '분식·야식', icon: '🍢', name: '떡볶이 1인분', kcal: 540, note: '혈당 스파이크 후 야식 유도' },
+        { id: 'c05', cat: '중식·아시안', icon: '🥟', name: '탕수육 소자', kcal: 890, note: '튀김옷 칼로리 주의' },
+        { id: 'c06', cat: '한식·고기', icon: '🥩', name: '삼겹살 2인분', kcal: 1200, note: '포화지방 높음 · 소화 부담' },
+        { id: 'c07', cat: '디저트·술', icon: '🍰', name: '초코케이크 1조각', kcal: 480, note: '당류 과다 · 15분만 미뤄보기' },
+        { id: 'c08', cat: '디저트·술', icon: '🍺', name: '맥주 500cc + 안주', kcal: 650, note: '수면 질 저하 · 재활 회복 방해' },
+      ];
+      const out = [...base];
+      for (let i = out.length; i < 100; i++) {
+        const cat = CAL_FOOD_CATS[1 + (i % 5)];
+        const kcal = 220 + ((i * 47) % 980);
+        out.push({ id: `f${i}`, cat, icon: '🍽', name: `유혹 메뉴 #${i + 1}`, kcal, note: '지금 참으면 내일 몸이 가볍습니다.' });
+      }
+      return out;
+    })();
+
+    const BASE_QUOTES = [
+      { t: '변명은 지금 편하고, 결과는 평생 아프다.', c: '독한 맛', a: '판 부수기' },
+      { t: '오늘 하기 싫은 걸 해야, 내일 같은 자리에서 안 운다.', c: '독한 맛', a: '판 부수기' },
+      { t: '완벽한 하루보다, 덜 망가진 30일이 훨씬 강하다.', c: '현실·담백', a: '재활' },
+      { t: '배달음식 충동은 파도다. 15분만 버티면 반드시 내려간다.', c: '충동·절제', a: '절제' },
+      { t: '무너져도 된다. 다시 일어나 기록표에 체크만 해라.', c: '버티기·재도전', a: '재도전' },
+      { t: '우리는 반복적으로 행하는 존재다.', c: '거장·고전', a: '아리스토텔레스' },
+    ];
+
+    window.state = {
+      exercises: JSON.parse(JSON.stringify(DEFAULT_EXERCISES)),
+      dailyLogs: {},
+      settings: {
+        cutoffHour: 0,
+        pinnedQuoteIdx: -1,
+        lastBackupAt: 0,
+        reward: { perDefense: 20000, goalAmount: 1000000, goalName: '나를 위한 선물', bonusSaved: 0 },
+        dietMenus: JSON.parse(JSON.stringify(DEFAULT_DIET_MENUS)),
+        reminders: {
+          rehab: { enabled: false, time: '19:00', lastFiredDate: '' },
+          meal: { enabled: false, time: '12:30', lastFiredDate: '' },
+          night: { enabled: false, time: '22:00', lastFiredDate: '' },
+        },
+      },
+    };
+
+    let exOverrides = {}, customExercises = [], customCategories = [], exOrder = [], hiddenExIds = [], customQuotes = [];
+    let currentTab = 'today', currentFilter = 'all', activeDateKey = '', lastLogicalTodayKey = '';
+    let selectedSideByEx = {}, expandedByEx = {};
+    let recordView = 'dates', recFilter = 'all', calYear = 2026, calMonth = 11;
+    let editingExId = null, catModalReturnTarget = null, deleteConfirmArmed = false;
+    let addExTimeUnit = 'min', addExMode = 'reps', addExRepsPaired = false, deferredInstallPrompt = null;
+    let currentQuoteIdx = 0, quoteDeck = [], posterTheme = 'red';
+    let selectedCalFoodId = 'c01', calFoodCat = '전체', calFoodQuery = '';
+    let lastRoulettePick = null, rouletteSpinning = false, wakeLockObj = null, sharedAudioCtx = null, pwaInstallListenerBound = false, matrixDragBound = false;
+
+    const timerState = { exId: 'massage', mode: 'stopwatch', running: false, soundOn: true, startAt: 0, accumulatedMs: 0, targetSec: 1800, intervalWork: 40, intervalRest: 20, tempoUp: 3, tempoHold: 2, tempoDown: 3, raf: null, restEndAt: 0, restTimer: null, lastPhaseKey: '' };
+    const cooldownState = { durationSec: 900, remainingSec: 900, running: false, endAt: 0, intervalId: null };
+
+    function formatDateKey(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function parseDateKey(k) { const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d); }
+    function getLogicalTodayKey() { const now = new Date(); const c = Number(window.state.settings?.cutoffHour || 0); if (now.getHours() < c) now.setDate(now.getDate()-1); return formatDateKey(now); }
+    function formatMMSS(sec) { const s = Math.max(0, Math.floor(sec)); return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+    function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function buzz(ms=12) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
+    function showToast(msg, actions=[], duration=2200) {
+      const box = document.getElementById('toast-container'); if (!box) return;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto rounded-xl bg-zinc-900/95 border border-zinc-700 px-3 py-2 flex items-center justify-between gap-2 shadow-2xl text-[11.5px] font-bold text-zinc-100';
+      const sp = document.createElement('span'); sp.textContent = msg; el.appendChild(sp);
+      if (actions.length) {
+        const w = document.createElement('div'); w.className = 'flex items-center gap-1.5 shrink-0';
+        actions.forEach(a => { const b = document.createElement('button'); b.type='button'; b.textContent=a.label; b.className='px-2 py-0.5 rounded-lg bg-amber-500 text-zinc-950 text-[10.5px] font-black'; b.onclick=()=>{a.onClick(); el.remove();}; w.appendChild(b); });
+        el.appendChild(w);
+      }
+      box.appendChild(el); setTimeout(() => el.remove(), duration);
+    }
+    function playBeep(freq=880, dur=0.09) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        if (!sharedAudioCtx) sharedAudioCtx = new AC();
+        if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+        const osc = sharedAudioCtx.createOscillator(), g = sharedAudioCtx.createGain();
+        osc.type='sine'; osc.frequency.value=freq; g.gain.value=0.06;
+        osc.connect(g); g.connect(sharedAudioCtx.destination); osc.start(); osc.stop(sharedAudioCtx.currentTime+dur);
+      } catch (_) {}
+    }
+
+    function getAllQuotes() { return [...BASE_QUOTES, ...customQuotes]; }
+    function getAllCategories() { return [...DEFAULT_CATEGORIES, ...customCategories]; }
+    function getEx(id) { return window.state.exercises.find(e => e.id === id); }
+    function getExTitle(ex) { return ex ? (exOverrides[ex.id]?.title || ex.name) : ''; }
+    function getExUnitTarget(ex) { return ex.type === 'time' ? (ex.targetSeconds || 1800) : (ex.customTargetTotal || ((ex.repsPerSet || 20) * (ex.setCount || 5))); }
+
+    function rebuildExercisesList() {
+      const defaults = JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
+      const customs = customExercises.map(c => ({ ...c, isCustom: true }));
+      let combined = [
+        ...defaults.filter(e => e.cat !== 'habit'),
+        ...customs.filter(e => e.cat !== 'habit'),
+        ...defaults.filter(e => e.cat === 'habit'),
+        ...customs.filter(e => e.cat === 'habit'),
+      ].filter(e => !hiddenExIds.includes(e.id));
+      if (exOrder.length) {
+        const map = new Map(exOrder.map((id, i) => [id, i]));
+        combined.sort((a,b) => (map.has(a.id)?map.get(a.id):9999) - (map.has(b.id)?map.get(b.id):9999));
+      }
+      window.state.exercises = combined;
+      const defMap = new Map(DEFAULT_EXERCISES.map(e => [e.id, e]));
+      window.state.exercises.forEach(ex => {
+        const def = defMap.get(ex.id) || customExercises.find(c => c.id === ex.id);
+        const ov = exOverrides[ex.id];
+        if (!def) return;
+        ex.cat = (ov?.cat && getAllCategories().some(c => c.id === ov.cat)) ? ov.cat : def.cat;
+        if (ex.type === 'time') {
+          if (ov?.targetSeconds > 0) { ex.targetSeconds = ov.targetSeconds; ex.timeUnit = ov.timeUnit || (ov.targetSeconds < 60 ? 'sec' : 'min'); ex.targetMinutes = Math.max(1, Math.round(ex.targetSeconds / 60)); }
+          else { ex.timeUnit = def.timeUnit || 'min'; ex.targetSeconds = def.targetSeconds || ((def.targetMinutes || 30)*60); ex.targetMinutes = def.targetMinutes || 30; }
+        } else if (ex.type === 'reps' || ex.type === 'paired_reps') {
+          ex.setCount = def.setCount || 5;
+          if (ov?.targetPerUnit > 0) { ex.repsPerSet = Math.max(1, Math.round(ov.targetPerUnit / ex.setCount)); ex.customTargetTotal = ov.targetPerUnit; }
+          else { ex.repsPerSet = def.repsPerSet || 20; delete ex.customTargetTotal; }
+        }
+      });
+    }
+
+    function ensureDay(dateKey) {
+      if (!window.state.dailyLogs[dateKey]) window.state.dailyLogs[dateKey] = { items: {}, memo: '', pain: '' };
+      const day = window.state.dailyLogs[dateKey];
+      if (!day.journal) day.journal = { weight: '', sleep: '', mood: '', tags: [], meals: { breakfast:'', lunch:'', dinner:'', snack:'' }, water: 0, diary: '' };
+      if (!Array.isArray(day.journal.tags)) day.journal.tags = [];
+      if (!day.journal.meals) day.journal.meals = { breakfast:'', lunch:'', dinner:'', snack:'' };
+      return day;
+    }
+    function hasJournalData(dateKey) {
+      const j = window.state.dailyLogs[dateKey]?.journal; if (!j) return false;
+      const m = j.meals || {};
+      return Boolean(j.weight || j.sleep || j.mood || j.tags.length || j.water || j.diary || m.breakfast || m.lunch || m.dinner || m.snack);
+    }
+    function ensureItem(dateKey, exId) {
+      const day = ensureDay(dateKey);
+      if (!day.items[exId]) day.items[exId] = { status: '', seconds: 0, count: 0, sides: { L:0, R:0, B:0 }, guideDone: [] };
+      const rec = day.items[exId];
+      if (!rec.sides) rec.sides = { L:0, R:0, B:0 };
+      if (!Array.isArray(rec.guideDone)) rec.guideDone = [];
+      return rec;
+    }
+    function getItemProgress(ex, rec) {
+      if (ex.type === 'time') { const target = getExUnitTarget(ex), cur = rec.seconds || 0; return { cur, target, pct: Math.min(100, cur/target*100), allDone: cur >= target, anyStarted: cur > 0 }; }
+      if (ex.type === 'paired_reps') { const u = getExUnitTarget(ex), sides = ex.sides || ['L','R'], t = u*sides.length, c = sides.reduce((a,s)=>a+Math.min(u, rec.sides?.[s]||0),0); return { cur:c, target:t, pct:Math.min(100,c/t*100), allDone:sides.every(s=>(rec.sides?.[s]||0)>=u), anyStarted:sides.some(s=>(rec.sides?.[s]||0)>0) }; }
+      if (ex.type === 'reps') { const target = getExUnitTarget(ex), cur = rec.count || 0; return { cur, target, pct: Math.min(100, cur/target*100), allDone: cur >= target, anyStarted: cur > 0 }; }
+      return { cur: rec.status==='O'?1:0, target:1, pct: rec.status==='O'?100:0, allDone: rec.status==='O', anyStarted: Boolean(rec.status) };
+    }
+    function applyAutoStatus(ex, rec) {
+      if (!ex || ex.type === 'status' || ex.binaryOnly || rec.status === 'X') return;
+      const p = getItemProgress(ex, rec);
+      rec.status = p.allDone ? 'O' : (p.anyStarted ? '△' : '');
+    }
+    function computeDaySummary(dateKey) {
+      const day = window.state.dailyLogs[dateKey], rank = { '':0, X:1, '△':2, O:3 };
+      let ok=0, warn=0, bad=0, total=0;
+      const seen = new Set();
+      window.state.exercises.forEach(ex => {
+        if (ex.orGroup) {
+          if (seen.has(ex.orGroup)) return; seen.add(ex.orGroup); total++;
+          let best = '';
+          window.state.exercises.filter(e => e.orGroup === ex.orGroup).forEach(g => { const st = day?.items?.[g.id]?.status || ''; if (rank[st] > rank[best]) best = st; });
+          if (best==='O') ok++; else if (best==='△') warn++; else if (best==='X') bad++;
+        } else {
+          total++; const st = day?.items?.[ex.id]?.status || '';
+          if (st==='O') ok++; else if (st==='△') warn++; else if (st==='X') bad++;
+        }
+      });
+      return { ok, warn, bad, total, pct: total ? Math.round(ok/total*100) : 0 };
+    }
+    function hasMeaningfulData(k) { const d = window.state.dailyLogs[k]; return Boolean(d && (d.memo || d.pain || hasJournalData(k) || Object.values(d.items||{}).some(i=>i.status||i.seconds||i.count||(i.sides?.L||0)+(i.sides?.R||0)+(i.sides?.B||0)))); }
+    function calculateStreak() { let s=0; const d=parseDateKey(getLogicalTodayKey()); for (let i=0;i<365;i++){ const k=formatDateKey(d); if (computeDaySummary(k).ok>0) s++; else if (i>0) break; d.setDate(d.getDate()-1); } return s; }
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ dailyLogs: window.state.dailyLogs, settings: window.state.settings }));
+        localStorage.setItem(OVERRIDE_KEY, JSON.stringify(exOverrides));
+        localStorage.setItem(CUSTOM_EX_KEY, JSON.stringify(customExercises));
+        localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(customCategories));
+        localStorage.setItem(EX_ORDER_KEY, JSON.stringify(exOrder));
+        localStorage.setItem(HIDDEN_EX_KEY, JSON.stringify(hiddenExIds));
+        localStorage.setItem(QUOTES_CUSTOM_KEY, JSON.stringify(customQuotes));
+      } catch (_) {}
+      mirrorToIDB(); updateBackupReminderUI();
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.dailyLogs) window.state.dailyLogs = p.dailyLogs;
+          if (p.settings) window.state.settings = { ...window.state.settings, ...p.settings };
+        }
+        exOverrides = JSON.parse(localStorage.getItem(OVERRIDE_KEY) || '{}') || {};
+        customExercises = JSON.parse(localStorage.getItem(CUSTOM_EX_KEY) || '[]') || [];
+        customCategories = JSON.parse(localStorage.getItem(CUSTOM_CATS_KEY) || '[]') || [];
+        exOrder = JSON.parse(localStorage.getItem(EX_ORDER_KEY) || '[]') || [];
+        hiddenExIds = JSON.parse(localStorage.getItem(HIDDEN_EX_KEY) || '[]') || [];
+        customQuotes = JSON.parse(localStorage.getItem(QUOTES_CUSTOM_KEY) || '[]') || [];
+      } catch (_) {}
+      rebuildExercisesList();
+    }
+    function mirrorToIDB() {
+      if (!window.indexedDB) return;
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => { if (!e.target.result.objectStoreNames.contains(IDB_STORE)) e.target.result.createObjectStore(IDB_STORE); };
+        req.onsuccess = e => {
+          const tx = e.target.result.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put({ ts: Date.now(), dailyLogs: window.state.dailyLogs, settings: window.state.settings, overrides: exOverrides, customExercises, customCategories, exOrder, hiddenExIds, customQuotes }, 'latest');
+          const el = document.getElementById('idb-status'); if (el) el.textContent = '동기화됨';
+        };
+      } catch (_) {}
+    }
+    function tryRestoreFromIDB() {
+      if (!window.indexedDB || Object.keys(window.state.dailyLogs).some(hasMeaningfulData)) return;
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onsuccess = e => {
+          const db = e.target.result; if (!db.objectStoreNames.contains(IDB_STORE)) return;
+          const g = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get('latest');
+          g.onsuccess = () => {
+            const snap = g.result; if (!snap?.dailyLogs) return;
+            window.state.dailyLogs = snap.dailyLogs;
+            if (snap.settings) window.state.settings = { ...window.state.settings, ...snap.settings };
+            exOverrides = snap.overrides || {}; customExercises = snap.customExercises || []; customCategories = snap.customCategories || [];
+            exOrder = snap.exOrder || []; hiddenExIds = snap.hiddenExIds || []; customQuotes = snap.customQuotes || [];
+            rebuildExercisesList(); persist(); renderAll(); showToast('IndexedDB에서 기록 자동 복구됨');
+          };
+        };
+      } catch (_) {}
+    }
+
+    function applySplashTitle() {
+      const t = localStorage.getItem(SPLASH_TITLE_KEY) || '재활.';
+      document.getElementById('splash-title-text').textContent = t;
+      document.getElementById('header-brand-title').textContent = t.replace(/\.$/, '') || '재활';
+      const inp = document.getElementById('splash-title-input'); if (inp) inp.value = t;
+    }
+    function saveSplashTitle() {
+      const val = (document.getElementById('splash-title-input').value || '').trim() || '재활.';
+      localStorage.setItem(SPLASH_TITLE_KEY, val); applySplashTitle(); setupPWAManifest(); showToast(`시작 문구 저장: ${val}`);
+    }
+    function hideSplash() { const s = document.getElementById('splash-screen'); s.style.opacity = '0'; setTimeout(() => s.classList.add('hidden'), 300); }
+    function openSplashPreview() { const s = document.getElementById('splash-screen'); document.getElementById('splash-quote-text').textContent = getAllQuotes()[currentQuoteIdx]?.t || ''; s.classList.remove('hidden'); requestAnimationFrame(() => s.style.opacity = '1'); setTimeout(hideSplash, 1750); }
+    function setupPWAManifest() {
+      const shortName = (localStorage.getItem(SPLASH_TITLE_KEY) || '재활').replace(/\.$/, '') || '재활';
+      const manifest = { name: `${shortName} · 재활 타이머`, short_name: shortName, start_url: './', display: 'standalone', background_color: '#09090B', theme_color: '#09090B', icons: [{ src: document.getElementById('app-favicon').href, sizes: '192x192', type: 'image/svg+xml' }] };
+      let link = document.getElementById('app-manifest-link');
+      if (!link) { link = document.createElement('link'); link.id = 'app-manifest-link'; link.rel = 'manifest'; document.head.appendChild(link); }
+      link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      if (!pwaInstallListenerBound) {
+        pwaInstallListenerBound = true;
+        window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; document.getElementById('pwa-install-btn')?.classList.remove('hidden'); document.getElementById('header-install-btn')?.classList.remove('hidden'); });
+        window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; document.getElementById('pwa-install-btn')?.classList.add('hidden'); document.getElementById('header-install-btn')?.classList.add('hidden'); showToast('홈 화면 앱으로 설치되었습니다!'); });
+      }
+    }
+    async function triggerPwaInstall() { if (!deferredInstallPrompt) return; deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; }
+
+    function openModal(html) { document.getElementById('modal-body').innerHTML = html; document.getElementById('modal-overlay').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('modal-overlay').classList.add('hidden'); }
+    function showOrGroupInfo(label) { openModal(`<h3 class="text-[14px] font-black text-white">${escapeHtml(label)} 안내</h3><p class="text-[12px] text-zinc-300">같은 그룹 중 하나만 O여도 1개 달성으로 계산됩니다.</p><button type="button" onclick="closeModal()" class="w-full h-10 rounded-xl bg-ok text-slate-950 text-[12px] font-black btn-tap">확인</button>`); }
+
+    function renderCategorySelects(selVal) {
+      const cats = getAllCategories();
+      const opts = cats.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      ['add-ex-cat', 'edit-ex-cat'].forEach(id => { const s = document.getElementById(id); if (!s) return; const p = selVal || s.value; s.innerHTML = opts; if (p && cats.some(c => c.id === p)) s.value = p; });
+    }
+    function renderFilterPills() {
+      const wrap = document.getElementById('filter-pills'); if (!wrap) return;
+      const pills = [{ id: 'all', name: '전체' }, ...getAllCategories(), { id: 'incomplete', name: '미완료' }];
+      wrap.innerHTML = pills.map(p => `<button type="button" onclick="setFilter('${p.id}')" class="px-3 py-1.5 rounded-full text-[11px] font-extrabold border shrink-0 btn-tap ${p.id===currentFilter?'bg-white text-zinc-950 border-white':'bg-card text-zinc-400 border-line'}">${escapeHtml(p.name)}</button>`).join('') + `<button type="button" onclick="openCatModal()" class="px-3 py-1.5 rounded-full text-[11px] font-black border border-ok/45 bg-ok/15 text-ok shrink-0 btn-tap">+ 카테고리</button>`;
+    }
+    function openCatModal(ret=null) { catModalReturnTarget = ret; document.getElementById('new-cat-name').value=''; renderCustomCatList(); document.getElementById('cat-modal').classList.remove('hidden'); }
+    function closeCatModal() { document.getElementById('cat-modal').classList.add('hidden'); catModalReturnTarget = null; }
+    function renderCustomCatList() {
+      const w = document.getElementById('custom-cat-list');
+      w.innerHTML = customCategories.length ? customCategories.map(c => `<button type="button" onclick="deleteCustomCategory('${c.id}')" class="px-2.5 py-1 rounded-full bg-ok/15 border border-ok/40 text-[11px] font-extrabold text-ok btn-tap">${escapeHtml(c.name)} ✕</button>`).join('') : `<span class="text-[11px] text-zinc-500">추가한 카테고리가 없습니다.</span>`;
+    }
+    function addCustomCategory() {
+      const inp = document.getElementById('new-cat-name'), name = (inp.value||'').trim(); if (!name) return;
+      const id = 'cat_' + Date.now(); customCategories.push({ id, name }); inp.value=''; persist(); renderCustomCatList(); renderCategorySelects(); renderFilterPills();
+      if (catModalReturnTarget === 'add') document.getElementById('add-ex-cat').value = id;
+      if (catModalReturnTarget === 'edit') document.getElementById('edit-ex-cat').value = id;
+      if (catModalReturnTarget) closeCatModal();
+    }
+    function deleteCustomCategory(id) { customCategories = customCategories.filter(c=>c.id!==id); if (currentFilter===id) currentFilter='all'; rebuildExercisesList(); persist(); renderAll(); renderCustomCatList(); }
+
+    function openAddExModal() { renderCategorySelects(); document.getElementById('add-ex-title').value=''; addExRepsPaired=false; setAddTimeUnit('min'); setAddExMode('reps'); document.getElementById('add-ex-modal').classList.remove('hidden'); }
+    function closeAddExModal() { document.getElementById('add-ex-modal').classList.add('hidden'); }
+    function setAddExMode(m) { addExMode=m; document.getElementById('add-ex-type').value = m==='reps'?(addExRepsPaired?'paired_reps':'reps'):m; ['reps','time','status'].forEach(k=>{const b=document.getElementById(`add-mode-${k}`); b.className=`h-9 rounded-lg text-[11.5px] font-black btn-tap ${k===m?'bg-white text-zinc-950':'text-zinc-400'}`;}); document.getElementById('add-ex-reps-fields').classList.toggle('hidden', m!=='reps'); document.getElementById('add-ex-time-fields').classList.toggle('hidden', m!=='time'); document.getElementById('add-ex-status-hint').classList.toggle('hidden', m!=='status'); }
+    function setAddRepsPaired(p) { addExRepsPaired=p; document.getElementById('add-ex-type').value=p?'paired_reps':'reps'; document.getElementById('add-reps-single').className=`h-8 rounded-lg text-[11px] font-black btn-tap ${!p?'bg-elev text-white border border-line':'text-zinc-400'}`; document.getElementById('add-reps-paired').className=`h-8 rounded-lg text-[11px] font-black btn-tap ${p?'bg-elev text-white border border-line':'text-zinc-400'}`; }
+    function setAddTimeUnit(u) { addExTimeUnit=u; document.getElementById('add-unit-min').className=`px-3 h-8 rounded-lg text-[11.5px] font-black btn-tap ${u==='min'?'bg-white text-zinc-950':'text-zinc-400'}`; document.getElementById('add-unit-sec').className=`px-3 h-8 rounded-lg text-[11.5px] font-black btn-tap ${u==='sec'?'bg-white text-zinc-950':'text-zinc-400'}`; }
+    function saveNewCustomExercise() {
+      const name = (document.getElementById('add-ex-title').value||'').trim(); if (!name) return showToast('종목 이름을 입력하세요');
+      const cat = document.getElementById('add-ex-cat').value, type = document.getElementById('add-ex-type').value;
+      const ex = { id: 'custom_'+Date.now(), name, cat, type, isCustom: true };
+      if (type==='time') { const v = Math.max(1, parseInt(document.getElementById('add-ex-time-val').value,10)||30); ex.timeUnit=addExTimeUnit; ex.targetSeconds=addExTimeUnit==='sec'?v:v*60; ex.targetMinutes=addExTimeUnit==='sec'?Math.max(1,Math.round(v/60)):v; }
+      else if (type==='reps'||type==='paired_reps') { const t=Math.max(1,parseInt(document.getElementById('add-ex-target').value,10)||100), s=Math.max(1,parseInt(document.getElementById('add-ex-setreps').value,10)||20); ex.repsPerSet=s; ex.setCount=Math.max(1,Math.ceil(t/s)); ex.customTargetTotal=t; if (type==='paired_reps') ex.sides=['L','R']; }
+      else ex.binaryOnly = true;
+      customExercises.push(ex); rebuildExercisesList(); closeAddExModal(); persist(); renderAll(); showToast(`새 종목 추가됨: ${name}`);
+    }
+
+    function editExerciseTitle(exId) {
+      const ex = getEx(exId); if (!ex) return; editingExId = exId; deleteConfirmArmed = false;
+      document.getElementById('edit-ex-title').value = getExTitle(ex);
+      renderCategorySelects(ex.cat); document.getElementById('edit-ex-cat').value = ex.cat;
+      const leftBtn = document.getElementById('edit-ex-left-btn');
+      leftBtn.textContent = ex.isCustom ? '삭제' : '원래대로 복구';
+      document.getElementById('edit-ex-hide-btn').classList.toggle('hidden', Boolean(ex.isCustom));
+      const tw = document.getElementById('edit-ex-target-wrap'), tu = document.getElementById('edit-ex-time-unit'), tunit = document.getElementById('edit-ex-target-unit');
+      if (ex.type === 'status') tw.classList.add('hidden');
+      else {
+        tw.classList.remove('hidden');
+        if (ex.type === 'time') { const u = ex.timeUnit==='sec'?'sec':'min'; document.getElementById('edit-ex-target').value = u==='sec'?(ex.targetSeconds||30):(ex.targetMinutes||30); tunit.classList.add('hidden'); tu.classList.remove('hidden'); tu.value = u; }
+        else { document.getElementById('edit-ex-target').value = getExUnitTarget(ex); tunit.classList.remove('hidden'); tu.classList.add('hidden'); }
+      }
+      document.getElementById('edit-ex-modal').classList.remove('hidden');
+    }
+    function closeEditExModal() { document.getElementById('edit-ex-modal').classList.add('hidden'); editingExId = null; }
+    function handleEditLeftAction() {
+      const ex = getEx(editingExId); if (!ex) return;
+      if (!ex.isCustom) { delete exOverrides[ex.id]; rebuildExercisesList(); closeEditExModal(); persist(); renderAll(); return; }
+      if (!deleteConfirmArmed) { deleteConfirmArmed = true; document.getElementById('edit-ex-left-btn').textContent = '정말 삭제?'; return; }
+      customExercises = customExercises.filter(c=>c.id!==ex.id); delete exOverrides[ex.id]; rebuildExercisesList(); closeEditExModal(); persist(); renderAll();
+    }
+    function saveExerciseOverride() {
+      const ex = getEx(editingExId); if (!ex) return;
+      const title = (document.getElementById('edit-ex-title').value||'').trim(), cat = document.getElementById('edit-ex-cat').value;
+      const val = parseInt(document.getElementById('edit-ex-target').value,10), unit = document.getElementById('edit-ex-time-unit').value;
+      if (ex.isCustom) {
+        const c = customExercises.find(x=>x.id===ex.id);
+        if (c) { if (title) c.name=title; c.cat=cat; if (ex.type==='time'&&val>0){c.timeUnit=unit;c.targetSeconds=unit==='sec'?val:val*60;c.targetMinutes=unit==='sec'?Math.max(1,Math.round(val/60)):val;} else if (val>0){c.customTargetTotal=val;c.setCount=Math.max(1,Math.ceil(val/(c.repsPerSet||20)));} }
+      } else {
+        const ov = exOverrides[ex.id] || {};
+        if (title && title !== ex.name) ov.title = title; else delete ov.title;
+        ov.cat = cat;
+        if (ex.type==='time'&&val>0){ov.timeUnit=unit;ov.targetSeconds=unit==='sec'?val:val*60;ov.targetMinutes=unit==='sec'?Math.max(1,Math.round(val/60)):val;}
+        else if (val>0) ov.targetPerUnit = val;
+        exOverrides[ex.id] = ov;
+      }
+      rebuildExercisesList(); closeEditExModal(); persist(); renderAll(); showToast('저장됨');
+    }
+    function moveEditingExercise(dir) {
+      const ids = window.state.exercises.map(e=>e.id), idx = ids.indexOf(editingExId), t = idx+dir;
+      if (idx<0||t<0||t>=ids.length) return;
+      [ids[idx],ids[t]]=[ids[t],ids[idx]]; exOrder=ids; rebuildExercisesList(); persist(); renderAll();
+    }
+    function hideEditingExercise() {
+      const ex = getEx(editingExId); if (!ex || ex.isCustom) return;
+      if (!hiddenExIds.includes(ex.id)) hiddenExIds.push(ex.id);
+      closeEditExModal(); rebuildExercisesList(); persist(); renderAll();
+    }
+    function unhideExercise(id) { hiddenExIds = hiddenExIds.filter(x=>x!==id); rebuildExercisesList(); persist(); renderAll(); }
+
+    function setFilter(f) { currentFilter=f; renderToday(); }
+    function setPain(p) { const d = ensureDay(activeDateKey); d.pain = d.pain===p?'':p; persist(); renderToday(); }
+    function saveMemo(v) { ensureDay(activeDateKey).memo = v; persist(); }
+    function selectSide(exId, s) { selectedSideByEx[exId] = selectedSideByEx[exId]===s?'':s; renderToday(); }
+    function toggleExpand(exId) { expandedByEx[exId] = !expandedByEx[exId]; renderToday(); }
+    function toggleGuidePart(exId, i) { const r = ensureItem(activeDateKey, exId); const p = r.guideDone.indexOf(i); if (p>=0) r.guideDone.splice(p,1); else r.guideDone.push(i); persist(); renderToday(); }
+    function setItemStatus(exId, st) {
+      const ex = getEx(exId); if (!ex || (ex.binaryOnly && st==='△')) return;
+      const r = ensureItem(activeDateKey, exId), prev = r.status; r.status = r.status===st?'':st;
+      buzz(12); persist(); renderAll();
+      if (exId==='no_delivery' && prev!=='O' && r.status==='O') showToast(`🛡️ 배달 방어 성공! +${Number(window.state.settings.reward.perDefense||20000).toLocaleString()}원`);
+    }
+    function addTime(exId, dSec) { const ex = getEx(exId); if (!ex) return; const r = ensureItem(activeDateKey, exId); r.seconds = Math.max(0, (r.seconds||0)+dSec); applyAutoStatus(ex,r); persist(); renderToday(); }
+    function addReps(exId, d) {
+      const ex = getEx(exId); if (!ex) return; const r = ensureItem(activeDateKey, exId);
+      if (ex.type==='paired_reps') { const s = selectedSideByEx[exId]; if (!s) return showToast('먼저 좌/우 방향을 선택해 주세요'); r.sides[s] = Math.max(0, (r.sides[s]||0)+d); }
+      else r.count = Math.max(0, (r.count||0)+d);
+      applyAutoStatus(ex,r); persist(); renderToday();
+    }
+    function resetItem(exId) { const r = ensureItem(activeDateKey, exId); r.status=''; r.seconds=0; r.count=0; r.sides={L:0,R:0,B:0}; persist(); renderAll(); }
+    function shiftDate(d) { const dt = parseDateKey(activeDateKey); dt.setDate(dt.getDate()+d); activeDateKey = formatDateKey(dt); calYear=dt.getFullYear(); calMonth=dt.getMonth(); renderAll(); }
+    function jumpToToday() { activeDateKey = getLogicalTodayKey(); const [y,m]=activeDateKey.split('-').map(Number); calYear=y; calMonth=m-1; renderAll(); }
+    function openTimerFor(exId) { timerState.exId = exId; const ex = getEx(exId); if (ex?.type==='time') timerState.targetSec = getExUnitTarget(ex); switchTab('timer'); }
+
+    function renderSegmentedBar(cur, target, cls) {
+      const pct = target>0?Math.min(100,cur/target*100):0;
+      return `<div class="flex gap-[3px] w-full h-[5px]">${[0,1,2,3,4].map(i=>{const s=i*20,e=(i+1)*20,f=pct>=e?100:(pct>s?(pct-s)/20*100:0);return `<div class="flex-1 bg-zinc-800 rounded-full overflow-hidden"><div class="h-full ${cls}" style="width:${f.toFixed(1)}%"></div></div>`;}).join('')}</div>`;
+    }
+
+    function renderToday() {
+      document.getElementById('header-date-btn').textContent = activeDateKey;
+      const sum = computeDaySummary(activeDateKey);
+      document.getElementById('streak-badge').textContent = `🔥 ${calculateStreak()}일`;
+      document.getElementById('sum-ok').textContent = sum.ok; document.getElementById('sum-warn').textContent = sum.warn; document.getElementById('sum-bad').textContent = sum.bad;
+      document.getElementById('ring-score-text').textContent = `${sum.ok}/${sum.total}`; document.getElementById('ring-pct-text').textContent = `${sum.pct}%`;
+      document.getElementById('progress-ring-arc').setAttribute('stroke-dashoffset', String(163.36 - 163.36*sum.pct/100));
+      document.getElementById('daily-banner-text').textContent = sum.ok===sum.total ? `오늘 ${sum.total}개 목표 올클리어!` : `완료 ${sum.ok} · 부분 ${sum.warn} · 실패 ${sum.bad}`;
+      document.getElementById('all-done-banner').classList.toggle('hidden', sum.ok!==sum.total);
+      document.getElementById('reward-card').classList.toggle('hidden', currentFilter!=='habit');
+      renderRewardCard();
+      const day = window.state.dailyLogs[activeDateKey];
+      document.querySelectorAll('.pain-dot').forEach(b => { const on = day?.pain===b.dataset.pain; b.classList.toggle('ring-2', on); b.classList.toggle('ring-white', on); });
+      const memo = document.getElementById('daily-memo-input'); if (document.activeElement!==memo) memo.value = day?.memo || '';
+      renderFilterPills();
+
+      const filtered = window.state.exercises.filter(ex => currentFilter==='all' ? true : (currentFilter==='incomplete' ? (day?.items?.[ex.id]?.status||'')!=='O' : ex.cat===currentFilter));
+      let html = '';
+      filtered.forEach(ex => {
+        const rec = ensureItem(activeDateKey, ex.id), st = rec.status || '', p = getItemProgress(ex, rec);
+        const cardCls = st==='O'?'ex-card-ok':(st==='△'?'ex-card-warn':(st==='X'?'ex-card-bad':''));
+        const barCls = st==='O'?'bg-ok':(st==='△'?'bg-warn':(st==='X'?'bg-bad':'bg-zinc-500'));
+        const statusBtns = ex.binaryOnly
+          ? `<div class="flex gap-1"><button type="button" onclick="setItemStatus('${ex.id}','O')" class="w-8 h-7 rounded-lg text-[11px] font-black border btn-tap ${st==='O'?'bg-ok text-slate-950 border-ok':'bg-elev text-zinc-400 border-line'}">O</button><button type="button" onclick="setItemStatus('${ex.id}','X')" class="w-8 h-7 rounded-lg text-[11px] font-black border btn-tap ${st==='X'?'bg-bad text-white border-bad':'bg-elev text-zinc-400 border-line'}">X</button></div>`
+          : `<div class="flex gap-1"><button type="button" onclick="setItemStatus('${ex.id}','O')" class="w-7 h-7 rounded-lg text-[11px] font-black border btn-tap ${st==='O'?'bg-ok text-slate-950 border-ok':'bg-elev text-zinc-400 border-line'}">O</button><button type="button" onclick="setItemStatus('${ex.id}','△')" class="w-7 h-7 rounded-lg text-[11px] font-black border btn-tap ${st==='△'?'bg-warn text-slate-950 border-warn':'bg-elev text-zinc-400 border-line'}">△</button><button type="button" onclick="setItemStatus('${ex.id}','X')" class="w-7 h-7 rounded-lg text-[11px] font-black border btn-tap ${st==='X'?'bg-bad text-white border-bad':'bg-elev text-zinc-400 border-line'}">X</button></div>`;
+        let body = '';
+        if (ex.type==='time') {
+          const sec = ex.timeUnit==='sec';
+          body = `<div class="flex justify-between text-[11px] font-extrabold tabular-nums"><span>${formatMMSS(rec.seconds||0)} / ${formatMMSS(p.target)}</span><span>${Math.round(p.pct)}%</span></div>${renderSegmentedBar(rec.seconds||0,p.target,barCls)}<div class="flex gap-1 pt-0.5"><button type="button" onclick="resetItem('${ex.id}')" class="w-8 h-8 rounded-lg bg-elev border border-line text-[11px] font-black btn-tap">↺</button>${sec?`<button type="button" onclick="addTime('${ex.id}',-10)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">-10초</button><button type="button" onclick="addTime('${ex.id}',10)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">+10초</button><button type="button" onclick="addTime('${ex.id}',30)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">+30초</button>`:`<button type="button" onclick="addTime('${ex.id}',-60)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">-1분</button><button type="button" onclick="addTime('${ex.id}',60)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">+1분</button><button type="button" onclick="addTime('${ex.id}',300)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">+5분</button>`}<button type="button" onclick="openTimerFor('${ex.id}')" class="w-8 h-8 rounded-lg bg-cyan/15 border border-cyan/35 text-cyan text-[12px] font-black btn-tap">⏱</button></div>`;
+          if (ex.id==='massage' && expandedByEx[ex.id]) body += `<div class="pt-2 border-t border-line/70 grid grid-cols-2 gap-1.5">${ex.guideParts.map((pt,i)=>{const d=rec.guideDone.includes(i);return `<button type="button" onclick="toggleGuidePart('${ex.id}',${i})" class="h-8 px-2 rounded-lg border text-[10.5px] font-bold text-left truncate btn-tap ${d?'bg-ok/20 border-ok/50 text-ok':'bg-bg border-line text-zinc-400'}">${d?'✓ ':''}${pt}</button>`;}).join('')}</div>`;
+        } else if (ex.type==='paired_reps') {
+          const act = selectedSideByEx[ex.id] || '', u = getExUnitTarget(ex);
+          body = `<div class="space-y-1.5">${ex.sides.map(s=>{const v=rec.sides[s]||0,sel=s===act;return `<button type="button" onclick="selectSide('${ex.id}','${s}')" class="w-full rounded-xl border px-3 py-2 flex flex-col gap-1 text-left btn-tap ${sel?'border-cyan bg-cyan/10':'border-line bg-bg/70'}"><div class="flex justify-between text-[12px] font-extrabold tabular-nums"><span>${SIDE_META[s].full} ${sel?'<span class="text-cyan text-[9.5px]">선택됨</span>':''}</span><span>${v}/${u}</span></div>${renderSegmentedBar(v,u,v>=u?'bg-ok':(v>0?'bg-warn':'bg-zinc-600'))}</button>`;}).join('')}</div><div class="flex gap-1 pt-0.5"><button type="button" onclick="resetItem('${ex.id}')" class="w-8 h-8 rounded-lg bg-elev border border-line text-[11px] font-black btn-tap">↺</button><button type="button" onclick="addReps('${ex.id}',-1)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">-1</button><button type="button" onclick="addReps('${ex.id}',1)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">+1</button><button type="button" onclick="addReps('${ex.id}',20)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">+20</button><button type="button" onclick="openTimerFor('${ex.id}')" class="w-8 h-8 rounded-lg bg-cyan/15 border border-cyan/35 text-cyan text-[12px] font-black btn-tap">⏱</button></div>`;
+        } else if (ex.type==='reps') {
+          const v = rec.count||0, u = getExUnitTarget(ex);
+          body = `<div class="flex justify-between text-[11.5px] font-extrabold tabular-nums"><span>${v}/${u}</span><span>${Math.round(p.pct)}%</span></div>${renderSegmentedBar(v,u,barCls)}<div class="flex gap-1 pt-0.5"><button type="button" onclick="resetItem('${ex.id}')" class="w-8 h-8 rounded-lg bg-elev border border-line text-[11px] font-black btn-tap">↺</button><button type="button" onclick="addReps('${ex.id}',-1)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">-1</button><button type="button" onclick="addReps('${ex.id}',1)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">+1</button><button type="button" onclick="addReps('${ex.id}',20)" class="flex-1 h-8 rounded-lg bg-elev border border-line text-[11px] font-extrabold btn-tap">+20</button><button type="button" onclick="openTimerFor('${ex.id}')" class="w-8 h-8 rounded-lg bg-cyan/15 border border-cyan/35 text-cyan text-[12px] font-black btn-tap">⏱</button></div>`;
+        } else body = `<p class="text-[10.5px] text-muted font-semibold">성공(O) / 실패(X) 전용 습관</p>`;
+        html += `<article class="bg-card border border-line rounded-2xl p-3 space-y-2 ${cardCls}"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 min-w-0"><h3 class="text-[13px] font-black text-zinc-100 truncate">${escapeHtml(getExTitle(ex))}</h3><button type="button" onclick="editExerciseTitle('${ex.id}')" class="w-6 h-6 rounded-md bg-elev border border-line text-[11px] text-zinc-400 btn-tap">✎</button>${ex.orGroup?`<button type="button" onclick="showOrGroupInfo('${ex.orLabel}')" class="px-1.5 py-0.5 rounded text-[9.5px] font-black bg-cyan/15 text-cyan border border-cyan/35 btn-tap">${ex.orLabel} ?</button>`:''}${ex.id==='massage'?`<button type="button" onclick="toggleExpand('${ex.id}')" class="px-1.5 h-6 rounded-md bg-elev border border-line text-[10px] btn-tap">${expandedByEx[ex.id]?'▴':'▾'}</button>`:''}</div>${statusBtns}</div>${body}</article>`;
+      });
+      document.getElementById('exercise-list').innerHTML = html || `<div class="bg-card border border-line rounded-2xl p-6 text-center text-[12px] text-muted">항목이 없습니다.</div>`;
+    }
+
+    function getTimerElapsedSec() { return Math.max(0, (timerState.accumulatedMs + (timerState.running ? Date.now()-timerState.startAt : 0)) / 1000); }
+    function toggleTimerSound() { timerState.soundOn = !timerState.soundOn; if (timerState.soundOn) playBeep(880,0.08); renderTimer(); }
+    function setTimerExercise(id) { timerState.exId = id; const ex = getEx(id); if (ex?.type==='time') timerState.targetSec = getExUnitTarget(ex); renderTimer(); }
+    function setTimerMode(m) { timerState.mode = m; resetTimer(); }
+    function toggleTimer() { if (timerState.running) { timerState.accumulatedMs += Date.now()-timerState.startAt; timerState.running=false; cancelAnimationFrame(timerState.raf); } else { timerState.startAt=Date.now(); timerState.running=true; timerState.lastPhaseKey=''; if (timerState.soundOn) playBeep(740,0.07); timerLoop(); } renderTimer(); updateStimulusBar(); }
+    function resetTimer() { cancelAnimationFrame(timerState.raf); timerState.running=false; timerState.accumulatedMs=0; timerState.lastPhaseKey=''; renderTimer(); updateStimulusBar(); }
+    function timerLoop() { renderTimerDisplay(); updateStimulusBar(); if (timerState.running) timerState.raf = requestAnimationFrame(timerLoop); }
+    function renderTimerDisplay() {
+      const el = document.getElementById('timer-display'), badge = document.getElementById('timer-phase-badge'), sub = document.getElementById('timer-sub-info'); if (!el) return;
+      const e = getTimerElapsedSec();
+      if (timerState.mode==='stopwatch') { el.textContent = formatMMSS(e); badge.textContent = timerState.running?'누적 진행 중':'대기 중'; }
+      else if (timerState.mode==='countdown') { const r = Math.max(0, timerState.targetSec-e); el.textContent = formatMMSS(Math.ceil(r)); badge.textContent = timerState.running?'카운트다운':'대기 중'; if (timerState.running && r<=0){resetTimer(); if(timerState.soundOn) playBeep(1046,0.25); showToast('카운트다운 완료!');} }
+      else if (timerState.mode==='interval') { const c = timerState.intervalWork+timerState.intervalRest, r = Math.floor(e/c)+1, ic = e%c, w = ic<timerState.intervalWork, pk = `${r}-${w}`; if (timerState.running && timerState.lastPhaseKey && timerState.lastPhaseKey!==pk && timerState.soundOn) playBeep(w?880:587,0.12); timerState.lastPhaseKey=pk; el.textContent = formatMMSS(Math.ceil(w?timerState.intervalWork-ic:c-ic)); badge.textContent = `${w?'운동':'휴식'} · ${r}R`; }
+      else { const c = timerState.tempoUp+timerState.tempoHold+timerState.tempoDown, r = Math.floor(e/c)+1, ic = e%c; let ph='up', lbl='올리기', rem=timerState.tempoUp-ic, fr=784; if (ic>=timerState.tempoUp && ic<timerState.tempoUp+timerState.tempoHold){ph='hold';lbl='버티기';rem=timerState.tempoUp+timerState.tempoHold-ic;fr=988;} else if (ic>=timerState.tempoUp+timerState.tempoHold){ph='down';lbl='내리기';rem=c-ic;fr=523;} const pk=`${r}-${ph}`; if (timerState.running && timerState.lastPhaseKey && timerState.lastPhaseKey!==pk && timerState.soundOn) playBeep(fr,0.09); timerState.lastPhaseKey=pk; el.textContent=`${Math.max(1,Math.ceil(rem))}초`; badge.textContent=`${lbl} · ${r}회`; }
+      if (sub) sub.textContent = `경과 ${formatMMSS(e)}`;
+    }
+    function renderTimer() {
+      const sel = document.getElementById('timer-ex-select'), list = window.state.exercises.filter(e=>e.type!=='status');
+      sel.innerHTML = list.map(e=>`<option value="${e.id}">${escapeHtml(getExTitle(e))}</option>`).join('');
+      if (!list.some(e=>e.id===timerState.exId) && list[0]) timerState.exId = list[0].id;
+      sel.value = timerState.exId;
+      document.getElementById('timer-sound-btn').textContent = timerState.soundOn?'소리: ON':'소리: OFF';
+      document.querySelectorAll('.tmode-btn').forEach(b=>b.className=`tmode-btn h-9 rounded-xl border text-[11px] font-extrabold btn-tap ${b.dataset.tmode===timerState.mode?'bg-white text-zinc-950 border-white':'bg-card text-zinc-400 border-line'}`);
+      document.getElementById('timer-toggle-btn').textContent = timerState.running?'일시정지':'시작';
+      const ex = getEx(timerState.exId);
+      document.getElementById('timer-apply-btn').textContent = ex && (ex.type==='reps'||ex.type==='paired_reps') ? `+${ex.repsPerSet||20}회` : '기록 반영';
+      renderTimerDisplay();
+    }
+    function applyTimerToExercise() {
+      const ex = getEx(timerState.exId); if (!ex) return;
+      if (ex.type==='reps'||ex.type==='paired_reps') { if (ex.type==='paired_reps'&&!selectedSideByEx[ex.id]) selectedSideByEx[ex.id]=ex.sides[0]; addReps(ex.id, ex.repsPerSet||20); if (timerState.running) toggleTimer(); showToast('+1세트 반영됨'); }
+      else { const s = Math.floor(getTimerElapsedSec()); if (s<=0) return showToast('반영할 시간이 없습니다'); addTime(ex.id, s); resetTimer(); showToast(`${formatMMSS(s)} 반영됨`); }
+    }
+    function startRest(sec) { clearInterval(timerState.restTimer); timerState.restEndAt=Date.now()+sec*1000; const el=document.getElementById('rest-status-text'); const t=()=>{const r=Math.max(0,Math.ceil((timerState.restEndAt-Date.now())/1000)); el.textContent=r>0?`휴식 ${formatMMSS(r)}`:'휴식 완료!'; if(r<=0){clearInterval(timerState.restTimer);if(timerState.soundOn)playBeep(988,0.2);}}; t(); timerState.restTimer=setInterval(t,250); }
+    async function toggleWakeLock() { if (wakeLockObj){await wakeLockObj.release();wakeLockObj=null;document.getElementById('wakelock-btn').textContent='화면 유지: OFF';return;} try{if('wakeLock'in navigator){wakeLockObj=await navigator.wakeLock.request('screen');document.getElementById('wakelock-btn').textContent='화면 유지: ON';}}catch(_){} }
+
+    function setRecordView(v){recordView=v;renderRecords();} function setRecFilter(f){recFilter=f;renderRecords();} function openDateInToday(k){activeDateKey=k;switchTab('today');}
+    function renderRecords() {
+      document.querySelectorAll('.rview-btn').forEach(b=>b.className=`rview-btn h-8 rounded-xl text-[11px] font-extrabold btn-tap ${b.dataset.rview===recordView?'bg-white text-zinc-950':'text-zinc-400'}`);
+      document.getElementById('rec-view-dates').classList.toggle('hidden',recordView!=='dates');
+      document.getElementById('rec-view-exercises').classList.toggle('hidden',recordView!=='exercises');
+      document.getElementById('rec-view-matrix').classList.toggle('hidden',recordView!=='matrix');
+      if (recordView==='dates') {
+        const q = (document.getElementById('rec-search').value||'').trim().toLowerCase();
+        const keys = Object.keys(window.state.dailyLogs).filter(hasMeaningfulData).sort().reverse().filter(k=>!q||k.includes(q)||(window.state.dailyLogs[k].memo||'').toLowerCase().includes(q));
+        document.getElementById('rec-dates-list').innerHTML = keys.map(k=>{const s=computeDaySummary(k);return `<div onclick="openDateInToday('${k}')" class="bg-card border border-line rounded-2xl p-3 flex justify-between cursor-pointer"><b class="text-[12.5px] tabular-nums">${k}</b><span class="text-[10.5px] font-black tabular-nums"><span class="text-ok">O ${s.ok}</span> <span class="text-warn">△ ${s.warn}</span> <span class="text-bad">X ${s.bad}</span></span></div>`;}).join('') || `<div class="bg-card border border-line rounded-2xl p-6 text-center text-[12px] text-muted">기록이 없습니다.</div>`;
+      } else if (recordView==='exercises') {
+        const keys = Object.keys(window.state.dailyLogs).filter(hasMeaningfulData).sort().reverse();
+        document.getElementById('rec-exercises-list').innerHTML = window.state.exercises.map(ex=>{const ok=keys.filter(k=>window.state.dailyLogs[k]?.items?.[ex.id]?.status==='O').length;return `<div class="bg-card border border-line rounded-2xl p-3 flex justify-between"><b class="text-[12.5px]">${escapeHtml(getExTitle(ex))}</b><span class="text-[11px] font-black text-ok tabular-nums">O ${ok}일</span></div>`;}).join('');
+      } else renderRecCalendarAndMatrix();
+    }
+    function shiftCalMonth(d){calMonth+=d;if(calMonth<0){calMonth=11;calYear--;}if(calMonth>11){calMonth=0;calYear++;}renderRecCalendarAndMatrix();}
+    function renderRecCalendarAndMatrix() {
+      document.getElementById('cal-month-title').textContent = `${calYear}년 ${calMonth+1}월`;
+      const first = new Date(calYear,calMonth,1).getDay(), days = new Date(calYear,calMonth+1,0).getDate();
+      let g = Array(first).fill('<div></div>').join('');
+      for (let d=1;d<=days;d++){const k=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,s=computeDaySummary(k);g+=`<button type="button" onclick="openDateInToday('${k}')" class="h-9 rounded-lg border text-[11px] font-bold tabular-nums btn-tap ${s.ok===s.total&&s.total?'bg-ok/25 border-ok/60 text-ok':(s.ok||s.warn?'bg-warn/15 border-warn/45 text-warn':'bg-bg border-line text-zinc-400')}">${d}</button>`;}
+      document.getElementById('cal-grid').innerHTML = g;
+      document.getElementById('matrix-month-title').textContent = `챌린지 표 (${calMonth+1}월)`;
+      const cols = Array.from({length:days},(_,i)=>`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`);
+      let th = `<thead><tr><th class="sticky left-0 bg-card z-10 text-left pr-2 py-1.5 text-muted min-w-[104px]">종목</th>${cols.map(k=>`<th data-mdate="${k}" class="px-0.5 py-1.5 font-extrabold tabular-nums min-w-[24px] text-center ${k===getLogicalTodayKey()?'text-cyan':'text-zinc-500'}">${Number(k.slice(8))}</th>`).join('')}</tr></thead>`;
+      let tb = '<tbody>' + window.state.exercises.map(ex=>`<tr class="border-t border-line/60"><td class="sticky left-0 bg-card z-10 pr-2 py-1.5 font-bold text-zinc-200 truncate max-w-[108px]">${escapeHtml(getExTitle(ex))}</td>${cols.map(k=>{const st=window.state.dailyLogs[k]?.items?.[ex.id]?.status||'';return `<td class="p-[2px]"><button type="button" onclick="cycleMatrixCell('${k}','${ex.id}')" class="w-5 h-5 mx-auto rounded-[5px] text-[9px] font-black flex items-center justify-center btn-tap ${st==='O'?'bg-ok text-slate-950':(st==='△'?'bg-warn text-slate-950':(st==='X'?'bg-bad text-white':'bg-elev text-zinc-600'))}">${st||'·'}</button></td>`;}).join('')}</tr>`).join('') + '</tbody>';
+      document.getElementById('matrix-table').innerHTML = th + tb;
+      const wrap = document.getElementById('matrix-scroll-wrap');
+      if (!matrixDragBound && wrap) { matrixDragBound=true; let down=false,sx=0,sl=0; wrap.addEventListener('mousedown',e=>{if(e.target.closest('button'))return;down=true;sx=e.pageX-wrap.offsetLeft;sl=wrap.scrollLeft;}); window.addEventListener('mouseup',()=>down=false); wrap.addEventListener('mousemove',e=>{if(!down)return;e.preventDefault();wrap.scrollLeft=sl-(e.pageX-wrap.offsetLeft-sx)*1.2;}); }
+      requestAnimationFrame(()=>scrollMatrixToToday(false));
+    }
+    function scrollMatrixBy(dx){document.getElementById('matrix-scroll-wrap')?.scrollBy({left:dx,behavior:'smooth'});}
+    function scrollMatrixToToday(smooth=true){const w=document.getElementById('matrix-scroll-wrap'),th=w?.querySelector(`th[data-mdate="${getLogicalTodayKey()}"]`);if(w&&th)w.scrollTo({left:Math.max(0,th.offsetLeft-w.clientWidth/2-40),behavior:smooth?'smooth':'auto'});}
+    function cycleMatrixCell(k,id){const ex=getEx(id),r=ensureItem(k,id),ord=ex.binaryOnly?['','O','X']:['','O','△','X'];r.status=ord[(ord.indexOf(r.status||'')+1)%ord.length];persist();renderRecCalendarAndMatrix();if(k===activeDateKey)renderToday();}
+    function copyAllLogs(){const t=Object.keys(window.state.dailyLogs).filter(hasMeaningfulData).sort().reverse().map(k=>{const s=computeDaySummary(k);return `[${k}] O:${s.ok} △:${s.warn} X:${s.bad}`;}).join('\n');navigator.clipboard?.writeText(t||'기록 없음');showToast('복사됨');}
+
+    function refillQuoteDeck(){quoteDeck=Array.from({length:getAllQuotes().length},(_,i)=>i).sort(()=>Math.random()-0.5);}
+    function nextRandomQuote(){if(!quoteDeck.length)refillQuoteDeck();currentQuoteIdx=quoteDeck.pop();renderQuotes();updateStimulusBar();}
+    function randomPosterQuote(){nextRandomQuote();buzz(10);}
+    function nextPosterQuote(){currentQuoteIdx=(currentQuoteIdx+1)%getAllQuotes().length;renderQuotes();updateStimulusBar();}
+    function prevPosterQuote(){const l=getAllQuotes().length;currentQuoteIdx=(currentQuoteIdx-1+l)%l;renderQuotes();updateStimulusBar();}
+    function togglePinCurrentQuote(){window.state.settings.pinnedQuoteIdx=window.state.settings.pinnedQuoteIdx===currentQuoteIdx?-1:currentQuoteIdx;persist();renderQuotes();}
+    function addCustomQuote(){const i=document.getElementById('custom-quote-input'),t=(i.value||'').trim();if(!t)return;customQuotes.push({t,c:document.getElementById('custom-quote-cat').value,a:'내 문구'});i.value='';refillQuoteDeck();currentQuoteIdx=getAllQuotes().length-1;persist();renderQuotes();renderSettings();}
+    function renderQuotes(){const all=getAllQuotes(),q=all[currentQuoteIdx]||all[0];document.getElementById('today-quote-text').textContent=q.t;document.getElementById('today-quote-author').textContent=`${q.a} · ${all.length}개`;document.getElementById('quote-cat-badge').textContent=q.c;document.getElementById('today-quote-pin-btn').textContent=window.state.settings.pinnedQuoteIdx===currentQuoteIdx?'★ 고정됨':'☆ 고정';document.getElementById('poster-quote-text').textContent=q.t;document.getElementById('poster-quote-author').textContent=q.a;document.getElementById('poster-cat-pill').textContent=`${q.c} · ${currentQuoteIdx+1}/${all.length}`;document.getElementById('quote-count-badge').textContent=`총 ${all.length}개`;}
+    function updateStimulusBar(){const d=document.getElementById('ticker-dot'),t=document.getElementById('ticker-text'),b=document.getElementById('ticker-badge');if(timerState.running){d.className='w-1.5 h-1.5 rounded-full bg-ok animate-pulse shrink-0';t.textContent=`${getExTitle(getEx(timerState.exId))} 실행 중`;b.textContent=formatMMSS(getTimerElapsedSec());}else{d.className='w-1.5 h-1.5 rounded-full bg-bad shrink-0';t.textContent=getAllQuotes()[currentQuoteIdx]?.t||'';b.textContent=cooldownState.running?`쿨다운 ${formatMMSS(cooldownState.remainingSec)}`:'포스터 ›';}}
+    function handleStimulusBarClick(){if(timerState.running)switchTab('timer');else openPosterMode();}
+    function openPosterMode(){renderQuotes();renderCalorieConverter();document.getElementById('poster-overlay').classList.remove('hidden');}
+    function closePosterMode(){document.getElementById('poster-overlay').classList.add('hidden');updateStimulusBar();}
+    function setPosterTab(tab){document.getElementById('poster-quote-view').classList.toggle('hidden',tab!=='quote');document.getElementById('poster-manifesto-view').classList.toggle('hidden',tab!=='manifesto');document.getElementById('poster-calorie-view').classList.toggle('hidden',tab!=='calorie');if(tab==='calorie')renderCalorieConverter();}
+    function setPosterTheme(th){posterTheme=th;const f=document.getElementById('poster-frame');f.classList.remove('poster-theme-red','poster-theme-yellow','poster-theme-white','poster-theme-emerald');f.classList.add(`poster-theme-${th}`);}
+    function setCalFoodCat(c){calFoodCat=c;renderCalorieConverter();} function setCalFoodQuery(q){calFoodQuery=q;renderCalorieConverter();} function selectCalFood(id){selectedCalFoodId=id;renderCalorieConverter();}
+    function renderCalorieConverter(){
+      document.getElementById('cal-cat-pills').innerHTML=CAL_FOOD_CATS.map(c=>`<button type="button" onclick="setCalFoodCat('${c}')" class="px-2 py-1 rounded-full border text-[9.5px] font-black shrink-0 btn-tap ${c===calFoodCat?'bg-white text-zinc-950 border-white':'bg-black/25 border-current/25'}">${c}</button>`).join('');
+      const q=(calFoodQuery||'').trim().toLowerCase(),list=TEMPTATION_FOODS.filter(f=>(calFoodCat==='전체'||f.cat===calFoodCat)&&(!q||f.name.toLowerCase().includes(q)));
+      document.getElementById('cal-food-count').textContent=`${list.length}개`;
+      document.getElementById('calorie-food-chips').innerHTML=list.map(f=>`<button type="button" onclick="selectCalFood('${f.id}')" class="px-2 py-1 rounded-lg border text-[10px] font-extrabold btn-tap ${f.id===selectedCalFoodId?'bg-white text-zinc-950 border-white':'bg-black/25 border-current/25'}">${f.icon} ${f.name}</button>`).join('');
+      const food=TEMPTATION_FOODS.find(f=>f.id===selectedCalFoodId)||TEMPTATION_FOODS[0],walkMin=Math.max(10,Math.round((getEx('walking')?.targetSeconds||2400)/60));
+      document.getElementById('cal-walk-label').textContent=`내 걷기 (${walkMin}분)`;
+      document.getElementById('cal-food-title').textContent=`${food.icon} ${food.name}`;
+      document.getElementById('cal-food-kcal').textContent=`${food.kcal.toLocaleString()} kcal`;
+      document.getElementById('cal-walk-eq').textContent=`${(food.kcal/(walkMin*5)).toFixed(1)}번`;
+      document.getElementById('cal-rehab-eq').textContent=`${(food.kcal/350).toFixed(1)}일치`;
+      document.getElementById('cal-warning-note').textContent=food.note;
+    }
+    function updateCooldownUI(){document.getElementById('cooldown-display').textContent=formatMMSS(cooldownState.remainingSec);document.getElementById('cooldown-toggle-btn').textContent=cooldownState.running?'일시정지':'15분 시작';updateStimulusBar();}
+    function toggleCooldown(){if(cooldownState.running){clearInterval(cooldownState.intervalId);cooldownState.remainingSec=Math.max(0,Math.ceil((cooldownState.endAt-Date.now())/1000));cooldownState.running=false;}else{if(cooldownState.remainingSec<=0)cooldownState.remainingSec=900;cooldownState.endAt=Date.now()+cooldownState.remainingSec*1000;cooldownState.running=true;cooldownState.intervalId=setInterval(()=>{cooldownState.remainingSec=Math.max(0,Math.ceil((cooldownState.endAt-Date.now())/1000));updateCooldownUI();if(cooldownState.remainingSec<=0){clearInterval(cooldownState.intervalId);cooldownState.running=false;playBeep(1046,0.25);showToast('15분 충동 식히기 완료!');}},250);}updateCooldownUI();}
+    function resetCooldown(){clearInterval(cooldownState.intervalId);cooldownState.running=false;cooldownState.remainingSec=900;updateCooldownUI();}
+
+    function buildBackupPayload(){return{exportedAt:new Date().toISOString(),dailyLogs:window.state.dailyLogs,settings:window.state.settings,overrides:exOverrides,customExercises,customCategories,exOrder,hiddenExIds,customQuotes};}
+    function applyBackupPayload(d){if(d.dailyLogs)window.state.dailyLogs={...window.state.dailyLogs,...d.dailyLogs};if(d.settings)window.state.settings={...window.state.settings,...d.settings};exOverrides=d.overrides||{};customExercises=d.customExercises||[];customCategories=d.customCategories||[];exOrder=d.exOrder||[];hiddenExIds=d.hiddenExIds||[];customQuotes=d.customQuotes||[];rebuildExercisesList();persist();renderAll();}
+    function exportJSON(){window.state.settings.lastBackupAt=Date.now();persist();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(buildBackupPayload(),null,2)],{type:'application/json'}));a.download=`rehab_backup_${getLogicalTodayKey()}.json`;a.click();showToast('JSON 백업 저장됨');}
+    function exportCSV(){const rows=[['date','ok','warn','bad','pain','weight','memo']].concat(Object.keys(window.state.dailyLogs).filter(hasMeaningfulData).sort().map(k=>{const s=computeDaySummary(k),d=window.state.dailyLogs[k];return[k,s.ok,s.warn,s.bad,d.pain||'',d.journal?.weight||'',`"${(d.memo||'').replace(/"/g,'""')}"`];}));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));a.download=`rehab_logs_${getLogicalTodayKey()}.csv`;a.click();}
+    function importJSON(e){const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{applyBackupPayload(JSON.parse(r.result));showToast('복원 완료');}catch(_){showToast('JSON 오류');}};r.readAsText(f);}
+    function copyBackupCode(){window.state.settings.lastBackupAt=Date.now();persist();navigator.clipboard?.writeText(JSON.stringify(buildBackupPayload()));showToast('백업 코드 복사됨');}
+    function openRestoreCodeModal(){openModal(`<h3 class="text-[14px] font-black text-white">백업 코드 복원</h3><textarea id="restore-code-input" rows="5" class="w-full rounded-xl bg-bg border border-line p-2.5 text-[11px]"></textarea><div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 h-10 rounded-xl bg-elev border border-line text-[12px] font-bold">취소</button><button type="button" onclick="applyBackupPayload(JSON.parse(document.getElementById('restore-code-input').value));closeModal();showToast('복원됨');" class="flex-[1.5] h-10 rounded-xl bg-ok text-slate-950 text-[12px] font-black">복원</button></div>`);}
+    function confirmWipeToday(){openModal(`<h3 class="text-[14px] font-black text-white">오늘(${activeDateKey}) 기록 초기화?</h3><div class="flex gap-2"><button type="button" onclick="closeModal()" class="flex-1 h-10 rounded-xl bg-elev border border-line text-[12px] font-bold">취소</button><button type="button" onclick="delete window.state.dailyLogs[activeDateKey];persist();closeModal();renderAll();" class="flex-1 h-10 rounded-xl bg-bad text-white text-[12px] font-black">초기화</button></div>`);}
+    function saveCutoffHour(v){window.state.settings.cutoffHour=Number(v)||0;persist();}
+    function updateBackupReminderUI(){const days=Object.keys(window.state.dailyLogs).filter(hasMeaningfulData).length,last=Number(window.state.settings?.lastBackupAt||0),need=days>0&&(!last||Date.now()-last>7*86400000);document.getElementById('settings-backup-dot')?.classList.toggle('hidden',!need);document.getElementById('backup-reminder-banner')?.classList.toggle('hidden',!need);document.getElementById('last-backup-label').textContent=last?`최근 백업 ${new Date(last).getMonth()+1}/${new Date(last).getDate()}`:'백업 기록 없음';}
+
+    function renderSettings(){
+      const r=window.state.settings.reminders||{};
+      document.getElementById('cutoff-hour-select').value=String(window.state.settings.cutoffHour||0);
+      document.getElementById('diag-days').textContent=`${Object.keys(window.state.dailyLogs).filter(hasMeaningfulData).length}일`;
+      document.getElementById('diag-overrides').textContent=`${Object.keys(exOverrides).length}개`;
+      document.getElementById('notif-perm-status').textContent=Notification?.permission==='granted'?'알림 허용됨':'권한 허용 후 시각을 켜세요.';
+      ['rehab','meal','night'].forEach(k=>{document.getElementById(`notif-${k}-on`).checked=Boolean(r[k]?.enabled);document.getElementById(`notif-${k}-time`).value=r[k]?.time||'19:00';});
+      const hs=document.getElementById('hidden-ex-section'),hl=document.getElementById('hidden-ex-list');
+      hs.classList.toggle('hidden',!hiddenExIds.length);
+      hl.innerHTML=hiddenExIds.map(id=>{const ex=DEFAULT_EXERCISES.find(d=>d.id===id);return ex?`<button type="button" onclick="unhideExercise('${id}')" class="px-2.5 py-1 rounded-lg bg-bg border border-line text-[11px] font-bold btn-tap">+ ${escapeHtml(ex.name)}</button>`:'';}).join('');
+      updateBackupReminderUI();
+    }
+    function saveReminderSettings(){
+      const prev=window.state.settings.reminders||{};
+      window.state.settings.reminders={rehab:{enabled:document.getElementById('notif-rehab-on').checked,time:document.getElementById('notif-rehab-time').value||'19:00',lastFiredDate:prev.rehab?.lastFiredDate||''},meal:{enabled:document.getElementById('notif-meal-on').checked,time:document.getElementById('notif-meal-time').value||'12:30',lastFiredDate:prev.meal?.lastFiredDate||''},night:{enabled:document.getElementById('notif-night-on').checked,time:document.getElementById('notif-night-time').value||'22:00',lastFiredDate:prev.night?.lastFiredDate||''}};
+      persist();showToast('알림 저장됨');
+    }
+    async function requestReminderPermission(){if(!('Notification'in window))return;await Notification.requestPermission();renderSettings();}
+    function fireLocalNotification(title,body){buzz(40);if(timerState.soundOn)playBeep(880,0.14);showToast(`${title} — ${body}`,[],3600);if(Notification?.permission==='granted'){try{new Notification(title,{body});}catch(_){}}}
+    function sendTestReminder(){fireLocalNotification('재활 · 챌린지 알림 테스트','오늘 루틴과 식단 기록을 확인해 보세요.');}
+    function checkScheduledReminders(){
+      if(Notification?.permission!=='granted')return;
+      const r=window.state.settings.reminders||{},now=new Date(),today=getLogicalTodayKey(),hhmm=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      let ch=false;
+      [['rehab','재활 운동 시간','마사지·중둔근·힙힌지 시간입니다.'],['meal','식단 기록 시간','식단과 물을 기록하세요.'],['night','야식 방어 타임','15분 충동 식히기를 켜보세요.']].forEach(([k,t,b])=>{if(r[k]?.enabled&&r[k].time===hhmm&&r[k].lastFiredDate!==today){r[k].lastFiredDate=today;ch=true;fireLocalNotification(t,b);}});
+      if(ch)persist();
+    }
+
+    function openDateInJournal(k){activeDateKey=k;switchTab('journal');}
+    function saveJournalField(f,v){ensureDay(activeDateKey).journal[f]=v;if(f==='diary')document.getElementById('journal-char-count').textContent=`${v.length}자 · 자동 저장`;if(f==='weight'){updateJournalWeightDiff();renderWeightChart();}persist();renderJournalHistory();}
+    function saveJournalMeal(m,v){ensureDay(activeDateKey).journal.meals[m]=v;persist();renderJournalHistory();}
+    function setJournalMood(m){const j=ensureDay(activeDateKey).journal;j.mood=j.mood===m?'':m;persist();renderJournal();}
+    function toggleJournalTag(t){const tags=ensureDay(activeDateKey).journal.tags,i=tags.indexOf(t);if(i>=0)tags.splice(i,1);else tags.push(t);persist();renderJournal();}
+    function addJournalWater(d){const j=ensureDay(activeDateKey).journal;j.water=Math.max(0,(j.water||0)+d);persist();renderJournal();}
+    function copyPrevMeals(){const keys=Object.keys(window.state.dailyLogs).filter(k=>k<activeDateKey&&hasJournalData(k)).sort().reverse();if(!keys.length)return showToast('이전 식단이 없습니다');ensureDay(activeDateKey).journal.meals={...window.state.dailyLogs[keys[0]].journal.meals};persist();renderJournal();showToast('어제 식단 복사됨');}
+    function updateJournalWeightDiff(){const el=document.getElementById('journal-weight-diff'),cur=parseFloat(window.state.dailyLogs[activeDateKey]?.journal?.weight);if(isNaN(cur)){el.textContent='';return;}const prev=Object.keys(window.state.dailyLogs).filter(k=>k<activeDateKey&&!isNaN(parseFloat(window.state.dailyLogs[k]?.journal?.weight))).sort().reverse();if(!prev.length){el.textContent='첫 기록';return;}const d=+(cur-parseFloat(window.state.dailyLogs[prev[0]].journal.weight)).toFixed(1);el.textContent=d===0?'변동 없음':`${d>0?'+':''}${d}kg`;}
+    function renderWeightChart(){
+      const wrap=document.getElementById('weight-chart-wrap');
+      const pts=Object.keys(window.state.dailyLogs).filter(k=>!isNaN(parseFloat(window.state.dailyLogs[k]?.journal?.weight))).sort().slice(-21).map(k=>({k,w:parseFloat(window.state.dailyLogs[k].journal.weight)}));
+      if(!pts.length){wrap.innerHTML=`<p class="text-[10.5px] text-zinc-500 text-center py-4">체중을 입력하면 미니 그래프가 표시됩니다.</p>`;return;}
+      if(pts.length===1){wrap.innerHTML=`<div class="flex justify-between text-[10px] font-bold"><span>체중 그래프</span><span class="text-cyan">${pts[0].w}kg</span></div><svg viewBox="0 0 320 64" class="w-full h-[64px]"><circle cx="160" cy="32" r="5" fill="#10B981"/><text x="160" y="20" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">${pts[0].w}kg</text></svg>`;return;}
+      const min=Math.min(...pts.map(p=>p.w)),max=Math.max(...pts.map(p=>p.w)),span=Math.max(0.4,max-min);
+      const poly=pts.map((p,i)=>`${(18+i/(pts.length-1)*284).toFixed(1)},${(54-((p.w-min)/span)*36).toFixed(1)}`).join(' ');
+      wrap.innerHTML=`<div class="flex justify-between text-[10px] font-bold tabular-nums"><span>최근 ${pts.length}회</span><span class="text-cyan">최저 ${min} · 최고 ${max}kg</span></div><svg viewBox="0 0 320 66" class="w-full h-[66px]"><polyline points="${poly}" fill="none" stroke="#38BDF8" stroke-width="2.2"/></svg>`;
+    }
+    function renderJournalHistory(){const keys=Object.keys(window.state.dailyLogs).filter(hasJournalData).sort().reverse();document.getElementById('journal-history-count').textContent=`${keys.length}일`;document.getElementById('journal-history-list').innerHTML=keys.slice(0,20).map(k=>{const j=window.state.dailyLogs[k].journal;return `<div onclick="openDateInJournal('${k}')" class="bg-card border border-line rounded-2xl p-3 space-y-1 cursor-pointer"><div class="flex justify-between"><b class="text-[12px] tabular-nums">${k}</b><span class="text-[10.5px] text-cyan font-bold">${j.weight?j.weight+'kg':''} ${j.mood||''}</span></div>${j.diary?`<p class="text-[11.5px] text-zinc-300 truncate">${escapeHtml(j.diary)}</p>`:''}</div>`;}).join('');}
+    function renderJournal(){
+      const j=ensureDay(activeDateKey).journal;document.getElementById('journal-date-badge').textContent=activeDateKey;
+      const w=document.getElementById('journal-weight'),s=document.getElementById('journal-sleep'),d=document.getElementById('journal-diary');
+      if(document.activeElement!==w)w.value=j.weight||'';if(document.activeElement!==s)s.value=j.sleep||'';if(document.activeElement!==d)d.value=j.diary||'';
+      document.getElementById('journal-char-count').textContent=`${(j.diary||'').length}자 · 자동 저장`;
+      ['breakfast','lunch','dinner','snack'].forEach(m=>{const el=document.getElementById(`meal-${m}`);if(document.activeElement!==el)el.value=j.meals?.[m]||'';});
+      document.getElementById('journal-water-text').textContent=`${j.water||0}잔`;
+      document.querySelectorAll('.jmood-btn').forEach(b=>b.className=`jmood-btn h-8 rounded-xl border text-[10.5px] font-extrabold btn-tap ${b.dataset.mood===j.mood?'bg-ok/20 border-ok text-ok':'bg-bg border-line text-zinc-400'}`);
+      document.getElementById('journal-tags-wrap').innerHTML=JOURNAL_TAGS.map(t=>`<button type="button" onclick="toggleJournalTag('${t}')" class="px-2.5 py-1 rounded-full border text-[10.5px] font-bold btn-tap ${j.tags.includes(t)?'bg-cyan/20 border-cyan text-cyan':'bg-bg border-line text-zinc-400'}">#${t}</button>`).join('');
+      updateJournalWeightDiff();renderWeightChart();renderJournalHistory();
+    }
+
+    function getRewardStats(){const cfg=window.state.settings.reward||{perDefense:20000,goalAmount:1000000,goalName:'나를 위한 선물',bonusSaved:0};let def=0,clr=0;const stamps=[];Object.keys(window.state.dailyLogs).filter(hasMeaningfulData).sort().forEach(k=>{const d=window.state.dailyLogs[k],noD=d?.items?.no_delivery?.status==='O',s=computeDaySummary(k),ok=s.total>0&&s.ok===s.total;if(noD)def++;if(ok)clr++;if(noD||ok)stamps.push({k,ok});});const total=def*cfg.perDefense+(cfg.bonusSaved||0),pct=Math.min(100,Math.round(total/cfg.goalAmount*100));return{cfg,def,clr,stamps,total,pct};}
+    function renderRewardCard(){const st=getRewardStats();document.getElementById('reward-saved-text').textContent=`${st.total.toLocaleString()}원`;document.getElementById('reward-stamp-badge').textContent=`🏅 도장 ${st.clr+st.def}개`;document.getElementById('reward-progress-bar').style.width=`${st.pct}%`;document.getElementById('reward-goal-label').textContent=`목표: ${st.cfg.goalName} (${st.cfg.goalAmount.toLocaleString()}원)`;document.getElementById('reward-pct-label').textContent=`${st.pct}%`;}
+    function openRewardModal(){const st=getRewardStats();document.getElementById('rm-total-amount').textContent=`${st.total.toLocaleString()}원`;document.getElementById('rm-defense-count').textContent=`배달 방어 ${st.def}회`;document.getElementById('rm-stamp-count').textContent=`🏅 올클리어 ${st.clr}개`;document.getElementById('rm-progress-bar').style.width=`${st.pct}%`;document.getElementById('rm-goal-hint').textContent=`목표까지 ${Math.max(0,st.cfg.goalAmount-st.total).toLocaleString()}원`;document.getElementById('rm-goal-name').value=st.cfg.goalName;document.getElementById('rm-per-defense').value=st.cfg.perDefense;document.getElementById('rm-goal-amount').value=st.cfg.goalAmount;document.getElementById('rm-stamp-grid').innerHTML=Array.from({length:14},(_,i)=>st.stamps.slice(-14)[i]?`<div class="h-10 rounded-xl border border-ok/50 bg-ok/15 flex items-center justify-center text-[10px] font-black">${st.stamps.slice(-14)[i].k.slice(5)}</div>`:`<div class="h-10 rounded-xl border border-dashed border-line flex items-center justify-center text-[10px] text-zinc-700">${i+1}</div>`).join('');document.getElementById('reward-modal').classList.remove('hidden');}
+    function closeRewardModal(){document.getElementById('reward-modal').classList.add('hidden');}
+    function addBonusSaving(a){window.state.settings.reward.bonusSaved=(window.state.settings.reward.bonusSaved||0)+a;persist();renderRewardCard();openRewardModal();}
+    function saveRewardSettings(){window.state.settings.reward={...window.state.settings.reward,goalName:document.getElementById('rm-goal-name').value||'나를 위한 선물',perDefense:Math.max(1000,parseInt(document.getElementById('rm-per-defense').value,10)||20000),goalAmount:Math.max(10000,parseInt(document.getElementById('rm-goal-amount').value,10)||1000000)};persist();renderRewardCard();closeRewardModal();}
+
+    function openDietRouletteModal(){renderDietMenuChips();document.getElementById('roulette-modal').classList.remove('hidden');}
+    function closeDietRouletteModal(){document.getElementById('roulette-modal').classList.add('hidden');}
+    function renderDietMenuChips(){const m=window.state.settings.dietMenus||DEFAULT_DIET_MENUS;document.getElementById('roulette-count-badge').textContent=`${m.length}개`;document.getElementById('roulette-menu-chips').innerHTML=m.map((x,i)=>`<button type="button" onclick="removeDietMenuOption(${i})" class="px-2 py-1 rounded-lg bg-bg border border-line text-[10.5px] font-bold btn-tap">${escapeHtml(x.name)} ✕</button>`).join('');}
+    function addDietMenuOption(){const i=document.getElementById('roulette-new-name'),v=(i.value||'').trim();if(!v)return;window.state.settings.dietMenus.push({name:v,tip:'내 식단 후보'});i.value='';persist();renderDietMenuChips();}
+    function removeDietMenuOption(i){const m=window.state.settings.dietMenus;if(m.length<=1)return;m.splice(i,1);persist();renderDietMenuChips();}
+    function spinDietRoulette(){if(rouletteSpinning)return;rouletteSpinning=true;const m=window.state.settings.dietMenus||DEFAULT_DIET_MENUS;let t=0;const iv=setInterval(()=>{const p=m[Math.floor(Math.random()*m.length)];document.getElementById('roulette-result-name').textContent=p.name;document.getElementById('roulette-result-tip').textContent=p.tip||'';if(++t>=12){clearInterval(iv);lastRoulettePick=p;document.getElementById('roulette-result-name').textContent=`🎯 ${p.name}`;document.getElementById('roulette-apply-row').classList.remove('hidden');rouletteSpinning=false;if(timerState.soundOn)playBeep(988,0.12);}},65);}
+    function applyRouletteToMeal(mk){if(!lastRoulettePick)return;ensureDay(activeDateKey).journal.meals[mk]=lastRoulettePick.name;persist();closeDietRouletteModal();renderJournal();showToast('식단에 반영됨');}
+
+    function switchTab(tab){currentTab=tab;['today','timer','records','journal','settings'].forEach(t=>document.getElementById(`tab-${t}`).classList.toggle('hidden',t!==tab));document.querySelectorAll('.nav-btn').forEach(b=>b.className=`nav-btn h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 btn-tap ${b.dataset.tab===tab?'bg-white/10 text-white':'text-zinc-500'}`);renderAll();}
+    function renderAll(){if(currentTab==='today')renderToday();else if(currentTab==='timer')renderTimer();else if(currentTab==='records')renderRecords();else if(currentTab==='journal')renderJournal();else renderSettings();renderQuotes();updateStimulusBar();}
+    function checkDateRollover(){const n=getLogicalTodayKey();if(lastLogicalTodayKey&&n!==lastLogicalTodayKey){const was=activeDateKey===lastLogicalTodayKey;lastLogicalTodayKey=n;if(was){activeDateKey=n;renderAll();}}}
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkDateRollover();});
+
+    window.addEventListener('DOMContentLoaded',()=>{
+      loadState();applySplashTitle();setupPWAManifest();refillQuoteDeck();currentQuoteIdx=window.state.settings.pinnedQuoteIdx>=0?window.state.settings.pinnedQuoteIdx:(quoteDeck.pop()||0);
+      lastLogicalTodayKey=getLogicalTodayKey();activeDateKey=lastLogicalTodayKey;const[y,m]=activeDateKey.split('-').map(Number);calYear=y;calMonth=m-1;
+      switchTab('today');tryRestoreFromIDB();checkScheduledReminders();setInterval(checkScheduledReminders,30000);
+      document.getElementById('splash-quote-text').textContent=getAllQuotes()[currentQuoteIdx]?.t||'';
+      setTimeout(hideSplash,1650);
+    });
+  </script>
+</body>
+</html>
